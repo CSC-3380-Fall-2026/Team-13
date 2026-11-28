@@ -1,7 +1,13 @@
 import { useState } from "react";
-import { View, TouchableOpacity, Text, StyleSheet } from "react-native";
+import {
+  View,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  Alert,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
+import WelcomeScreen from "./src/screens/WelcomeScreen";
 import SearchScreen from "./src/screens/SearchScreen";
 import BusinessDetailsScreen from "./src/screens/BusinessDetailsScreen";
 import FavoritesScreen from "./src/screens/FavoritesScreen";
@@ -10,11 +16,21 @@ import LoginScreen from "./src/screens/LoginScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
 import SignUpScreen from "./src/screens/SignUpScreen";
 import SubmitBusinessScreen from "./src/screens/SubmitBusinessScreen";
+import EventsScreen from "./src/screens/EventsScreen";
+import { ReviewsScreen } from "./src/ReviewsScreen";
+import { apiRequest } from "./src/api";
+import type { Business } from "./src/api";
+
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState("login");
+  
+const [currentScreen, setCurrentScreen] = useState("welcome");
   const [screenHistory, setScreenHistory] = useState<string[]>([]);
-  const [selectedBusiness, setSelectedBusiness] = useState("Juniper & Grain");
+
+
+  const [selectedBusiness, setSelectedBusiness] =
+  useState<Business | null>(null);
+
   const [favorites, setFavorites] = useState<string[]>([]);
   const [userFirstName, setUserFirstName] = useState("");
   const [userLastName, setUserLastName] = useState("");
@@ -36,9 +52,40 @@ export default function App() {
     }
   }
 
-  function openBusiness(businessName: string) {
-    setSelectedBusiness(businessName);
-    navigateTo("details");
+  function handleLogout() {
+    setCurrentScreen("login");
+  }
+
+    async function openBusiness(selection: Business | string) {
+    try {
+      let business: Business;
+
+      if (typeof selection === "string") {
+        const businesses = await apiRequest<Business[]>("/businesses");
+
+        const matches = businesses.filter(
+          (item) => item.name === selection
+        );
+
+        if (matches.length !== 1) {
+          throw new Error(
+            "Please open this business from Search so we can identify it correctly."
+          );
+        }
+
+        business = matches[0];
+      } else {
+        business = selection;
+      }
+
+      setSelectedBusiness(business);
+      setCurrentScreen("details");
+    } catch (error) {
+      Alert.alert(
+        "Could not open business",
+        error instanceof Error ? error.message : "Please try again."
+      );
+    }
   }
 
   function toggleFavorite(businessName: string) {
@@ -53,23 +100,25 @@ export default function App() {
     setUserFirstName(firstName);
     setUserLastName(lastName);
     setUserEmail(email);
-    setScreenHistory([]);
+
     setCurrentScreen("search");
   }
 
-  // Screens that should show the shared floating back button
-  const showFloatingBackButton = [
-    "signup",
-    "profile",
-    "favorites",
-    "submit",
-    "map",
-  ].includes(currentScreen);
-
-  function renderScreen() {
-    if (currentScreen === "login") {
-      return <LoginScreen onNavigate={navigateTo} />;
-    }
+  if (currentScreen === "welcome") {
+    return (
+      <WelcomeScreen
+       onLogin={() => setCurrentScreen("login")}
+       onSignUp={() => setCurrentScreen("signup")}
+      />
+    );
+  }
+   if (currentScreen === "login") {
+    return (
+      <LoginScreen
+        onNavigate={setCurrentScreen}
+      />
+    );
+  }
 
     if (currentScreen === "signup") {
       return <SignUpScreen onNavigate={navigateTo} onSignUp={handleSignUp} />;
@@ -86,33 +135,41 @@ export default function App() {
       );
     }
 
-    if (currentScreen === "details") {
-      return (
-        <BusinessDetailsScreen
-          businessName={selectedBusiness}
-          onBack={goBack}
-        />
-      );
-    }
+  if (currentScreen === "details" && selectedBusiness) {
+    return (
+      <BusinessDetailsScreen
+        business={selectedBusiness}
+        onBack={() => setCurrentScreen("search")}
+        onViewReviews={() => setCurrentScreen("reviews")}
+      />
+    );
+  }
 
-    if (currentScreen === "favorites") {
-      return (
-        <FavoritesScreen
-          favorites={favorites}
-          onToggleFavorite={toggleFavorite}
-          onViewBusiness={openBusiness}
-          onNavigate={navigateTo}
-        />
-      );
-    }
+  if (currentScreen === "reviews" && selectedBusiness) {
+    return (
+      <View style={styles.mapContainer}>
+        <View style={styles.reviewsHeader}>
+          <TouchableOpacity
+            onPress={() => setCurrentScreen("details")}
+            accessibilityRole="button"
+          >
+            <Text style={styles.reviewsBackText}>
+              ← Back to Business
+            </Text>
+          </TouchableOpacity>
 
-    if (currentScreen === "submit") {
-      return <SubmitBusinessScreen onNavigate={navigateTo} />;
-    }
+          <Text style={styles.reviewsBusinessName}>
+            {selectedBusiness.name}
+          </Text>
+        </View>
 
-    if (currentScreen === "map") {
-      return <MapScreen />;
-    }
+        <ReviewsScreen
+  key={selectedBusiness.id}
+  businessId={selectedBusiness.id}
+/>
+      </View>
+    );
+  }
 
     return (
       <SearchScreen
@@ -159,5 +216,25 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontWeight: "700",
     marginLeft: 5,
+  },
+
+  reviewsHeader: {
+    paddingTop: 55,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    backgroundColor: "#fbf8f3",
+  },
+
+  reviewsBackText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#ff6b21",
+  },
+
+  reviewsBusinessName: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#151515",
+    marginTop: 12,
   },
 });
