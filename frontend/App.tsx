@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   View,
@@ -7,6 +8,7 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import SearchScreen from "./src/screens/SearchScreen";
 import BusinessDetailsScreen from "./src/screens/BusinessDetailsScreen";
@@ -21,15 +23,12 @@ import { ReviewsScreen } from "./src/ReviewsScreen";
 import { apiRequest } from "./src/api";
 import type { Business } from "./src/api";
 
-
 export default function App() {
-  
-const [currentScreen, setCurrentScreen] = useState("welcome");
+  const [currentScreen, setCurrentScreen] = useState("welcome");
   const [screenHistory, setScreenHistory] = useState<string[]>([]);
 
-
   const [selectedBusiness, setSelectedBusiness] =
-  useState<Business | null>(null);
+    useState<Business | null>(null);
 
   const [favorites, setFavorites] = useState<string[]>([]);
   const [userFirstName, setUserFirstName] = useState("");
@@ -38,13 +37,16 @@ const [currentScreen, setCurrentScreen] = useState("welcome");
 
   function navigateTo(nextScreen: string) {
     if (nextScreen === currentScreen) return;
+
     setScreenHistory((prev) => [...prev, currentScreen]);
     setCurrentScreen(nextScreen);
   }
 
   function goBack() {
     if (screenHistory.length > 0) {
-      const previousScreen = screenHistory[screenHistory.length - 1];
+      const previousScreen =
+        screenHistory[screenHistory.length - 1];
+
       setScreenHistory((prev) => prev.slice(0, -1));
       setCurrentScreen(previousScreen);
     } else {
@@ -53,15 +55,22 @@ const [currentScreen, setCurrentScreen] = useState("welcome");
   }
 
   function handleLogout() {
+    setScreenHistory([]);
+    setSelectedBusiness(null);
+    setFavorites([]);
+    setUserFirstName("");
+    setUserLastName("");
+    setUserEmail("");
     setCurrentScreen("login");
   }
 
-    async function openBusiness(selection: Business | string) {
+  async function openBusiness(selection: Business | string) {
     try {
       let business: Business;
 
       if (typeof selection === "string") {
-        const businesses = await apiRequest<Business[]>("/businesses");
+        const businesses =
+          await apiRequest<Business[]>("/businesses");
 
         const matches = businesses.filter(
           (item) => item.name === selection
@@ -79,106 +88,176 @@ const [currentScreen, setCurrentScreen] = useState("welcome");
       }
 
       setSelectedBusiness(business);
-      setCurrentScreen("details");
+      navigateTo("details");
     } catch (error) {
       Alert.alert(
         "Could not open business",
-        error instanceof Error ? error.message : "Please try again."
+        error instanceof Error
+          ? error.message
+          : "Please try again."
       );
     }
   }
 
   function toggleFavorite(businessName: string) {
-    if (favorites.includes(businessName)) {
-      setFavorites(favorites.filter((name) => name !== businessName));
-    } else {
-      setFavorites([...favorites, businessName]);
-    }
+    setFavorites((previousFavorites) =>
+      previousFavorites.includes(businessName)
+        ? previousFavorites.filter(
+            (name) => name !== businessName
+          )
+        : [...previousFavorites, businessName]
+    );
   }
 
-  function handleSignUp(firstName: string, lastName: string, email: string) {
+  function handleSignUp(
+    firstName: string,
+    lastName: string,
+    email: string
+  ) {
     setUserFirstName(firstName);
     setUserLastName(lastName);
     setUserEmail(email);
 
+    setScreenHistory([]);
     setCurrentScreen("search");
   }
 
-  if (currentScreen === "welcome") {
-    return (
-      <WelcomeScreen
-       onLogin={() => setCurrentScreen("login")}
-       onSignUp={() => setCurrentScreen("signup")}
-      />
-    );
-  }
-   if (currentScreen === "login") {
-    return (
-      <LoginScreen
-        onNavigate={setCurrentScreen}
-      />
-    );
-  }
+  const showFloatingBackButton = [
+    "map",
+    "favorites",
+    "events",
+    "submitBusiness",
+  ].includes(currentScreen);
 
-    if (currentScreen === "signup") {
-      return <SignUpScreen onNavigate={navigateTo} onSignUp={handleSignUp} />;
+  function renderScreen() {
+    switch (currentScreen) {
+      case "welcome":
+        return (
+          <WelcomeScreen
+            onLogin={() => navigateTo("login")}
+            onSignUp={() => navigateTo("signup")}
+          />
+        );
+
+      case "login":
+        return (
+          <LoginScreen
+            onNavigate={navigateTo}
+          />
+        );
+
+      case "signup":
+        return (
+          <SignUpScreen
+            onNavigate={navigateTo}
+            onSignUp={handleSignUp}
+          />
+        );
+
+      case "profile":
+  return (
+    <ProfileScreen
+      firstName={userFirstName}
+      lastName={userLastName}
+      email={userEmail}
+      onNavigate={navigateTo}
+      onLogout={handleLogout}
+    />
+  );
+      case "details":
+        if (!selectedBusiness) {
+          return (
+            <View style={styles.emptyContainer}>
+              <Text>No business selected.</Text>
+
+              <TouchableOpacity onPress={goBack}>
+                <Text style={styles.reviewsBackText}>
+                  Go Back
+                </Text>
+              </TouchableOpacity>
+            </View>
+          );
+        }
+
+        return (
+          <BusinessDetailsScreen
+            business={selectedBusiness}
+            onBack={goBack}
+            onViewReviews={() => navigateTo("reviews")}
+          />
+        );
+
+      case "reviews":
+        if (!selectedBusiness) {
+          return (
+            <View style={styles.emptyContainer}>
+              <Text>No business selected.</Text>
+
+              <TouchableOpacity onPress={goBack}>
+                <Text style={styles.reviewsBackText}>
+                  Go Back
+                </Text>
+              </TouchableOpacity>
+            </View>
+          );
+        }
+
+        return (
+          <View style={styles.mapContainer}>
+            <View style={styles.reviewsHeader}>
+              <TouchableOpacity
+                onPress={goBack}
+                accessibilityRole="button"
+                accessibilityLabel="Back to business details"
+              >
+                <Text style={styles.reviewsBackText}>
+                  ← Back to Business
+                </Text>
+              </TouchableOpacity>
+
+              <Text style={styles.reviewsBusinessName}>
+                {selectedBusiness.name}
+              </Text>
+            </View>
+
+            <ReviewsScreen
+              key={selectedBusiness.id}
+              businessId={selectedBusiness.id}
+            />
+          </View>
+        );
+
+      case "map":
+        return <MapScreen />;
+
+      case "favorites":
+  return (
+    <FavoritesScreen
+      favorites={favorites}
+      onToggleFavorite={toggleFavorite}
+      onViewBusiness={openBusiness}
+      onNavigate={navigateTo}
+    />
+  );
+
+      case "events":
+        return <EventsScreen onNavigate={navigateTo} />;
+
+      case "submitBusiness":
+      case "submit":
+        return <SubmitBusinessScreen />;
+
+      case "search":
+      default:
+        return (
+          <SearchScreen
+            onViewBusiness={openBusiness}
+            onNavigate={navigateTo}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+          />
+        );
     }
-
-    if (currentScreen === "profile") {
-      return (
-        <ProfileScreen
-          firstName={userFirstName}
-          lastName={userLastName}
-          email={userEmail}
-          onNavigate={navigateTo}
-        />
-      );
-    }
-
-  if (currentScreen === "details" && selectedBusiness) {
-    return (
-      <BusinessDetailsScreen
-        business={selectedBusiness}
-        onBack={() => setCurrentScreen("search")}
-        onViewReviews={() => setCurrentScreen("reviews")}
-      />
-    );
-  }
-
-  if (currentScreen === "reviews" && selectedBusiness) {
-    return (
-      <View style={styles.mapContainer}>
-        <View style={styles.reviewsHeader}>
-          <TouchableOpacity
-            onPress={() => setCurrentScreen("details")}
-            accessibilityRole="button"
-          >
-            <Text style={styles.reviewsBackText}>
-              ← Back to Business
-            </Text>
-          </TouchableOpacity>
-
-          <Text style={styles.reviewsBusinessName}>
-            {selectedBusiness.name}
-          </Text>
-        </View>
-
-        <ReviewsScreen
-  key={selectedBusiness.id}
-  businessId={selectedBusiness.id}
-/>
-      </View>
-    );
-  }
-
-    return (
-      <SearchScreen
-        onViewBusiness={openBusiness}
-        onNavigate={navigateTo}
-        favorites={favorites}
-        onToggleFavorite={toggleFavorite}
-      />
-    );
   }
 
   return (
@@ -186,9 +265,21 @@ const [currentScreen, setCurrentScreen] = useState("welcome");
       {renderScreen()}
 
       {showFloatingBackButton && (
-        <TouchableOpacity style={styles.backButton} onPress={goBack}>
-          <Ionicons name="arrow-back" size={20} color="#ffffff" />
-          <Text style={styles.backButtonText}>Back</Text>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={goBack}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <Ionicons
+            name="arrow-back"
+            size={20}
+            color="#ffffff"
+          />
+
+          <Text style={styles.backButtonText}>
+            Back
+          </Text>
         </TouchableOpacity>
       )}
     </View>
@@ -199,6 +290,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+
+  mapContainer: {
+    flex: 1,
+  },
+
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
   backButton: {
     position: "absolute",
     top: 55,
@@ -212,6 +314,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+
   backButtonText: {
     color: "#ffffff",
     fontWeight: "700",
