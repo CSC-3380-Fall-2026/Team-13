@@ -22,13 +22,20 @@ interface DetailRowProps {
   value: string;
 }
 
-function DetailRow({ label, value }: DetailRowProps) {
+function DetailRow({
+  label,
+  value,
+}: DetailRowProps) {
   return (
     <View style={styles.detailGroup}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>
+        {label}
+      </Text>
 
       <View style={styles.detailBox}>
-        <Text style={styles.detailText}>{value}</Text>
+        <Text style={styles.detailText}>
+          {value}
+        </Text>
       </View>
     </View>
   );
@@ -56,7 +63,11 @@ function NavButton({
       <Ionicons
         name={icon}
         size={22}
-        color={active ? "#ff6b21" : "#999"}
+        color={
+          active
+            ? "#ff6b21"
+            : "#999"
+        }
       />
 
       <Text
@@ -79,27 +90,41 @@ export default function ProfileScreen({
   onNavigate,
   onLogout,
 }: ProfileScreenProps) {
-  const fullName = `${firstName} ${lastName}`;
+  const fullName =
+    `${firstName} ${lastName}`;
 
-  // Added a fallback just in case firstName or lastName is empty
-  const initials = 
-    (firstName?.charAt(0) || "") + 
+  const initials =
+    (firstName?.charAt(0) || "") +
     (lastName?.charAt(0) || "");
 
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={
+          styles.content
+        }
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headerRow}>
           <View>
-            <Text style={styles.logo}>POPMAP</Text>
-            <Text style={styles.heading}>Profile</Text>
+            <Text style={styles.logo}>
+              POPMAP
+            </Text>
+
+            <Text style={styles.heading}>
+              Profile
+            </Text>
           </View>
 
-          <TouchableOpacity style={styles.editButton}>
-            <Text style={styles.editButtonText}>
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() =>
+              onNavigate("editProfile")
+            }
+          >
+            <Text
+              style={styles.editButtonText}
+            >
               Edit Profile
             </Text>
           </TouchableOpacity>
@@ -117,7 +142,9 @@ export default function ProfileScreen({
               {fullName}
             </Text>
 
-            <Text style={styles.role}>User</Text>
+            <Text style={styles.role}>
+              User
+            </Text>
           </View>
         </View>
 
@@ -147,12 +174,46 @@ export default function ProfileScreen({
         </View>
 
         <TouchableOpacity
+          style={
+            styles.submitBusinessButton
+          }
+          onPress={() =>
+            onNavigate("submit")
+          }
+        >
+          <Ionicons
+            name="add-circle-outline"
+            size={20}
+            color="#ffffff"
+          />
+
+          <Text
+            style={
+              styles.submitBusinessText
+            }
+          >
+            Submit a Business
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           style={styles.logoutButton}
           onPress={() => {
-            Alert.alert("Log Out", "Are you sure you want to log out?", [
-              { text: "Cancel", style: "cancel" },
-              { text: "Log Out", style: "destructive", onPress: onLogout }
-            ]);
+            Alert.alert(
+              "Log Out",
+              "Are you sure you want to log out?",
+              [
+                {
+                  text: "Cancel",
+                  style: "cancel",
+                },
+                {
+                  text: "Log Out",
+                  style: "destructive",
+                  onPress: onLogout,
+                },
+              ]
+            );
           }}
         >
           <Text style={styles.logoutText}>
@@ -160,34 +221,43 @@ export default function ProfileScreen({
           </Text>
         </TouchableOpacity>
 
-        <View style={styles.bottomSpace} />
+        <View
+          style={styles.bottomSpace}
+        />
       </ScrollView>
 
       <View style={styles.nav}>
         <NavButton
           label="Map"
           icon="map-outline"
-          onPress={() => onNavigate("map")}
+          onPress={() =>
+            onNavigate("map")
+          }
         />
 
         <NavButton
           label="Search"
           icon="search-outline"
-          onPress={() => onNavigate("search")}
+          onPress={() =>
+            onNavigate("search")
+          }
         />
 
         <NavButton
           label="Favorites"
           icon="heart-outline"
-          onPress={() => onNavigate("favorites")}
+          onPress={() =>
+            onNavigate("favorites")
+          }
         />
-         
-          <NavButton
+
+        <NavButton
           label="Events"
           icon="calendar-outline"
-          onPress={() => onNavigate("events")}
+          onPress={() =>
+            onNavigate("events")
+          }
         />
-        
 
         <NavButton
           label="Profile"
@@ -204,16 +274,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fbf8f3",
   },
+
   content: {
     paddingHorizontal: 20,
     paddingTop: 55,
   },
+
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 24,
   },
+
   logo: {
     fontSize: 13,
     fontWeight: "800",
@@ -221,22 +294,26 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginBottom: 5,
   },
+
   heading: {
     fontSize: 28,
     fontWeight: "800",
     color: "#171717",
   },
+
   editButton: {
     backgroundColor: "#ff6b21",
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 18,
   },
+
   editButtonText: {
     color: "#fff",
     fontSize: 13,
     fontWeight: "700",
   },
+
   profileCard: {
     backgroundColor: "#fff",
     borderRadius: 18,
@@ -247,6 +324,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#eee",
   },
+
   avatar: {
     width: 64,
     height: 64,
@@ -255,19 +333,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+
   avatarText: {
     color: "#fff",
     fontSize: 24,
     fontWeight: "800",
   },
+
   profileInfo: {
     marginLeft: 14,
   },
+
   name: {
     fontSize: 20,
     fontWeight: "800",
     color: "#171717",
   },
+
   role: {
     alignSelf: "flex-start",
     backgroundColor: "#fff1e8",
@@ -279,6 +361,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginTop: 6,
   },
+
   detailsCard: {
     backgroundColor: "#fff",
     borderRadius: 18,
@@ -286,20 +369,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#eee",
   },
+
   sectionTitle: {
     fontSize: 19,
     fontWeight: "800",
     color: "#171717",
   },
+
   subtitle: {
     fontSize: 13,
     color: "#777",
     marginTop: 4,
     marginBottom: 18,
   },
+
   detailGroup: {
     marginBottom: 14,
   },
+
   label: {
     fontSize: 11,
     fontWeight: "700",
@@ -307,6 +394,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     textTransform: "uppercase",
   },
+
   detailBox: {
     backgroundColor: "#f7f7f7",
     borderWidth: 1,
@@ -314,10 +402,28 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 12,
   },
+
   detailText: {
     fontSize: 14,
     color: "#333",
   },
+
+  submitBusinessButton: {
+    height: 46,
+    backgroundColor: "#151515",
+    borderRadius: 23,
+    justifyContent: "center",
+    alignItems: "center",
+    flexDirection: "row",
+    marginTop: 20,
+  },
+
+  submitBusinessText: {
+    color: "#ffffff",
+    fontWeight: "700",
+    marginLeft: 7,
+  },
+
   logoutButton: {
     height: 46,
     borderWidth: 1,
@@ -325,15 +431,18 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 20,
+    marginTop: 12,
   },
+
   logoutText: {
     color: "#ff6b21",
     fontWeight: "700",
   },
+
   bottomSpace: {
     height: 95,
   },
+
   nav: {
     position: "absolute",
     bottom: 0,
@@ -348,15 +457,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingBottom: 8,
   },
+
   navItem: {
     width: 70,
     alignItems: "center",
   },
+
   navText: {
     fontSize: 11,
     color: "#999",
     marginTop: 4,
   },
+
   activeNavText: {
     fontSize: 11,
     color: "#ff6b21",

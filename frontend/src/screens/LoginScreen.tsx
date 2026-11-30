@@ -7,48 +7,90 @@ import {
   StyleSheet,
 } from "react-native";
 
+import {
+  loginUser,
+  AuthUser,
+} from "../services/authApi";
+
 interface LoginScreenProps {
   onNavigate: (screen: string) => void;
+  onLogin: (user: AuthUser) => void;
 }
 
 export default function LoginScreen({
   onNavigate,
+  onLogin,
 }: LoginScreenProps) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [email, setEmail] =
+    useState("");
+  const [password, setPassword] =
+    useState("");
+  const [error, setError] =
+    useState("");
 
-  function handleLogin() {
+  async function handleLogin() {
     if (!email || !password) {
-      setError("Please enter both email and password.");
+      setError(
+        "Please enter both email and password."
+      );
       return;
     }
 
-    if (!email.includes("@") || !email.includes(".")) {
-      setError("Please enter a valid email address.");
+    if (
+      !email.includes("@") ||
+      !email.includes(".")
+    ) {
+      setError(
+        "Please enter a valid email address."
+      );
       return;
     }
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+      setError(
+        "Password must be at least 6 characters."
+      );
       return;
     }
 
-    setError("");
-    onNavigate("submit");
+    try {
+      setError("");
+
+      const user = await loginUser(
+        email,
+        password
+      );
+
+      onLogin(user);
+    } catch (error) {
+      if (error instanceof Error) {
+        setError(error.message);
+      } else {
+        setError(
+          "Unable to sign in."
+        );
+      }
+    }
   }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.logo}>POPMAP</Text>
-
-      <Text style={styles.title}>Welcome back</Text>
-
-      <Text style={styles.subtitle}>
-        Sign in to continue exploring local businesses.
+      <Text style={styles.logo}>
+        POPMAP
       </Text>
 
-      <Text style={styles.label}>Email</Text>
+      <Text style={styles.title}>
+        Welcome back
+      </Text>
+
+      <Text style={styles.subtitle}>
+        Sign in to continue exploring local
+        businesses.
+      </Text>
+
+      <Text style={styles.label}>
+        Email
+      </Text>
 
       <TextInput
         style={styles.input}
@@ -60,7 +102,9 @@ export default function LoginScreen({
         keyboardType="email-address"
       />
 
-      <Text style={styles.label}>Password</Text>
+      <Text style={styles.label}>
+        Password
+      </Text>
 
       <TextInput
         style={styles.input}
@@ -72,18 +116,24 @@ export default function LoginScreen({
       />
 
       {error !== "" && (
-        <Text style={styles.error}>{error}</Text>
+        <Text style={styles.error}>
+          {error}
+        </Text>
       )}
 
       <TouchableOpacity
         style={styles.button}
         onPress={handleLogin}
       >
-        <Text style={styles.buttonText}>Sign In</Text>
+        <Text style={styles.buttonText}>
+          Sign In
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity
-        onPress={() => onNavigate("forgotPassword")}
+        onPress={() =>
+          onNavigate("forgotPassword")
+        }
       >
         <Text style={styles.forgotText}>
           Forgot your password?
@@ -91,7 +141,9 @@ export default function LoginScreen({
       </TouchableOpacity>
 
       <TouchableOpacity
-        onPress={() => onNavigate("signup")}
+        onPress={() =>
+          onNavigate("signup")
+        }
       >
         <Text style={styles.signupText}>
           Don't have an account? Sign up

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -9,19 +9,21 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import EventsScreen from "./EventsScreen";
-import { apiRequest } from "../api";
-import type { Business } from "../api";
 
 interface SearchScreenProps {
-  onViewBusiness: (business: Business) => void;
+  onViewBusiness: (businessName: string) => void;
   onNavigate: (screen: string) => void;
   favorites: string[];
   onToggleFavorite: (businessName: string) => void;
 }
 
-
-
-
+interface Business {
+  name: string;
+  category: string;
+  distance: string;
+  rating: number;
+  reviews: number;
+}
 
 export default function SearchScreen({
   onViewBusiness,
@@ -33,48 +35,14 @@ export default function SearchScreen({
   const [selectedFilter, setSelectedFilter] = useState("All");
   const [activeTab, setActiveTab] = useState("Search");
 
-  const [businesses, setBusinesses] = useState<Business[]>([]);
-const [isLoading, setIsLoading] = useState(true);
-const [loadError, setLoadError] = useState("");
-const [reloadKey, setReloadKey] = useState(0);
+  const businesses: Business[] = [
+  { name: "Tiger Treats", category: "Food", distance: "0.3 mi", rating: 4.9, reviews: 128 },
+  { name: "Bengal Bandits", category: "Shopping", distance: "0.6 mi", rating: 4.8, reviews: 94 },
+  { name: "Tiger Tapers and Styling", category: "Services", distance: "0.8 mi", rating: 4.7, reviews: 76 },
+  { name: "Bayou Bites", category: "Food", distance: "1.1 mi", rating: 4.9, reviews: 203 },
+];
 
-useEffect(() => {
-  let active = true;
-
-  async function loadBusinesses() {
-    setIsLoading(true);
-    setLoadError("");
-
-    try {
-      const data = await apiRequest<Business[]>("/businesses");
-
-      if (!Array.isArray(data)) {
-        throw new Error("The server returned an invalid business list.");
-      }
-
-      if (active) setBusinesses(data);
-    } catch (error) {
-      if (active) {
-        setLoadError(
-          error instanceof Error
-            ? error.message
-            : "Could not load businesses."
-        );
-      }
-    } finally {
-      if (active) setIsLoading(false);
-    }
-  }
-
-  void loadBusinesses();
-
-  return () => {
-    active = false;
-  };
-}, [reloadKey]);
-
-
-const filters = ["All", "Food", "Shopping", "Services"];
+  const filters = ["All", "Food", "Shopping", "Services", "Top Rated"];
 
   const filteredBusinesses = businesses.filter((business) => {
     const matchesSearch = business.name
@@ -86,6 +54,7 @@ const filters = ["All", "Food", "Shopping", "Services"];
     if (selectedFilter === "Food") matchesFilter = business.category === "Food";
     if (selectedFilter === "Shopping") matchesFilter = business.category === "Shopping";
     if (selectedFilter === "Services") matchesFilter = business.category === "Services";
+    if (selectedFilter === "Top Rated") matchesFilter = business.rating >= 4.8;
 
     return matchesSearch && matchesFilter;
   });
@@ -147,28 +116,18 @@ const filters = ["All", "Food", "Shopping", "Services"];
             ))}
           </ScrollView>
 
-          <Text style={styles.sectionTitle}>Local businesses</Text>
+          <Text style={styles.sectionTitle}>Nearby places</Text>
 
-{isLoading && <Text>Loading businesses...</Text>}
-
-{!!loadError && (
-  <View>
-    <Text>{loadError}</Text>
-    <TouchableOpacity onPress={() => setReloadKey((value) => value + 1)}>
-      <Text style={{ color: "#ff6b21", paddingVertical: 12 }}>Retry</Text>
-    </TouchableOpacity>
-  </View>
-)}
           {filteredBusinesses.map((business) => {
             const isFavorite = favorites.includes(business.name);
 
             return (
-              <View style={styles.businessCard} key={business.id}>
+              <View style={styles.businessCard} key={business.name}>
                 <View style={styles.cardTop}>
                   <View style={styles.businessInfo}>
                     <View style={styles.iconBox}>
                       <Ionicons
-                        name={getBusinessIcon(business.category ?? "") as any}
+                        name={getBusinessIcon(business.category) as any}
                         size={23}
                         color="#ff6b21"
                       />
@@ -178,8 +137,15 @@ const filters = ["All", "Food", "Shopping", "Services"];
                       <Text style={styles.businessName}>{business.name}</Text>
 
                       <Text style={styles.businessDetails}>
-                        {business.category || "Uncategorized"} • {business.location}
+                        {business.category} • {business.distance}
+                      </Text>
+
+                      <View style={styles.ratingRow}>
+                        <Ionicons name="star" size={15} color="#ff6b21" />
+                        <Text style={styles.rating}>
+                          {business.rating} ({business.reviews})
                         </Text>
+                      </View>
                     </View>
                   </View>
 
@@ -194,7 +160,7 @@ const filters = ["All", "Food", "Shopping", "Services"];
 
                 <TouchableOpacity
                   style={styles.viewButton}
-                  onPress={() => onViewBusiness(business)}
+                  onPress={() => onViewBusiness(business.name)}
                 >
                   <Text style={styles.viewButtonText}>View Business</Text>
                   <Ionicons name="arrow-forward" size={16} color="#ffffff" />
@@ -203,7 +169,7 @@ const filters = ["All", "Food", "Shopping", "Services"];
             );
           })}
 
-          {!isLoading && !loadError && filteredBusinesses.length === 0 && (
+          {filteredBusinesses.length === 0 && (
             <Text style={styles.noResults}>No businesses found.</Text>
           )}
 
