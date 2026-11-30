@@ -56,14 +56,11 @@ export default function App() {
 
   function handleLogout() {
     setScreenHistory([]);
-<<<<<<< HEAD
-=======
     setSelectedBusiness(null);
     setFavorites([]);
     setUserFirstName("");
     setUserLastName("");
     setUserEmail("");
->>>>>>> origin/dev
     setCurrentScreen("login");
   }
 
@@ -120,44 +117,17 @@ export default function App() {
     setUserFirstName(firstName);
     setUserLastName(lastName);
     setUserEmail(email);
-<<<<<<< HEAD
-=======
 
->>>>>>> origin/dev
     setScreenHistory([]);
     setCurrentScreen("search");
   }
 
   const showFloatingBackButton = [
-<<<<<<< HEAD
-    "signup",
-    "profile",
-    "favorites",
-    "submit",
-    "map",
-    "events",
-  ].includes(currentScreen);
-
-  function renderScreen() {
-    if (currentScreen === "welcome") {
-      return (
-        <WelcomeScreen
-          onLogin={() => navigateTo("login")}
-          onSignUp={() => navigateTo("signup")}
-        />
-      );
-    }
-
-    if (currentScreen === "login") {
-      return <LoginScreen onNavigate={navigateTo} />;
-    }
-=======
     "map",
     "favorites",
     "events",
     "submitBusiness",
   ].includes(currentScreen);
->>>>>>> origin/dev
 
   function renderScreen() {
     switch (currentScreen) {
@@ -288,94 +258,6 @@ export default function App() {
           />
         );
     }
-<<<<<<< HEAD
-
-    if (currentScreen === "profile") {
-      return (
-        <ProfileScreen
-          firstName={userFirstName}
-          lastName={userLastName}
-          email={userEmail}
-          onNavigate={navigateTo}
-          onLogout={handleLogout}
-        />
-      );
-    }
-
-    if (currentScreen === "favorites") {
-      return (
-        <FavoritesScreen
-          favorites={favorites}
-          onViewBusiness={openBusiness}
-          onToggleFavorite={toggleFavorite}
-          onNavigate={navigateTo}
-        />
-      );
-    }
-
-    if (currentScreen === "map") {
-      return (
-        <MapScreen
-          onNavigate={navigateTo}
-          onViewBusiness={openBusiness}
-        />
-      );
-    }
-
-    if (currentScreen === "events") {
-      return <EventsScreen onNavigate={navigateTo} />;
-    }
-
-    if (currentScreen === "submit") {
-      return <SubmitBusinessScreen onNavigate={navigateTo} />;
-    }
-
-    if (currentScreen === "details" && selectedBusiness) {
-      return (
-        <BusinessDetailsScreen
-          business={selectedBusiness}
-          onBack={goBack}
-          onViewReviews={() => navigateTo("reviews")}
-        />
-      );
-    }
-
-    if (currentScreen === "reviews" && selectedBusiness) {
-      return (
-        <View style={styles.container}>
-          <View style={styles.reviewsHeader}>
-            <TouchableOpacity
-              onPress={goBack}
-              accessibilityRole="button"
-            >
-              <Text style={styles.reviewsBackText}>
-                ← Back to Business
-              </Text>
-            </TouchableOpacity>
-
-            <Text style={styles.reviewsBusinessName}>
-              {selectedBusiness.name}
-            </Text>
-          </View>
-
-          <ReviewsScreen
-            key={selectedBusiness.id}
-            businessId={selectedBusiness.id}
-          />
-        </View>
-      );
-    }
-
-    return (
-      <SearchScreen
-        onViewBusiness={openBusiness}
-        onNavigate={navigateTo}
-        favorites={favorites}
-        onToggleFavorite={toggleFavorite}
-      />
-    );
-=======
->>>>>>> origin/dev
   }
 
   return (
@@ -438,17 +320,20 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginLeft: 5,
   },
+
   reviewsHeader: {
     paddingTop: 55,
     paddingHorizontal: 20,
     paddingBottom: 12,
     backgroundColor: "#fbf8f3",
   },
+
   reviewsBackText: {
     fontSize: 15,
     fontWeight: "700",
     color: "#ff6b21",
   },
+
   reviewsBusinessName: {
     fontSize: 20,
     fontWeight: "700",
