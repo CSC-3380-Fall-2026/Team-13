@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   View,
@@ -19,257 +18,285 @@ import ProfileScreen from "./src/screens/ProfileScreen";
 import SignUpScreen from "./src/screens/SignUpScreen";
 import SubmitBusinessScreen from "./src/screens/SubmitBusinessScreen";
 import EventsScreen from "./src/screens/EventsScreen";
+import EditProfileScreen from "./src/screens/EditProfileScreen";
 import { ReviewsScreen } from "./src/ReviewsScreen";
-import { apiRequest } from "./src/api";
+
 import type { Business } from "./src/api";
+import type { AuthUser } from "./src/services/authApi";
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState("welcome");
-  const [screenHistory, setScreenHistory] = useState<string[]>([]);
+  const [currentScreen, setCurrentScreen] =
+    useState("welcome");
 
   const [selectedBusiness, setSelectedBusiness] =
     useState<Business | null>(null);
 
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [userFirstName, setUserFirstName] = useState("");
-  const [userLastName, setUserLastName] = useState("");
-  const [userEmail, setUserEmail] = useState("");
+  const [favorites, setFavorites] =
+    useState<string[]>([]);
 
-  function navigateTo(nextScreen: string) {
-    if (nextScreen === currentScreen) return;
+  const [currentUser, setCurrentUser] =
+    useState<AuthUser | null>(null);
 
-    setScreenHistory((prev) => [...prev, currentScreen]);
-    setCurrentScreen(nextScreen);
-  }
+  const localBusinesses: Business[] = [
+    {
+      id: 1,
+      name: "Tiger Treats",
+      location: "LSU Campus",
+      category: "Food",
+      hours: "Mon-Sun 10am-9pm",
+      description:
+        "A campus snack spot serving desserts, treats, and drinks.",
+      products: "Desserts, snacks, drinks",
+    },
+    {
+      id: 2,
+      name: "Bengal Bandits",
+      location: "LSU Campus",
+      category: "Shopping",
+      hours: "Mon-Sat 10am-7pm",
+      description:
+        "An LSU-inspired shop featuring clothing, accessories, and campus essentials.",
+      products: "Clothing, accessories, campus items",
+    },
+    {
+      id: 3,
+      name: "Tiger Tapers and Styling",
+      location: "LSU Campus",
+      category: "Services",
+      hours: "Mon-Sat 9am-7pm",
+      description:
+        "Haircuts and styling services for students near campus.",
+      products: "Haircuts, styling, hair services",
+    },
+    {
+      id: 4,
+      name: "Bayou Bites",
+      location: "LSU Campus",
+      category: "Food",
+      hours: "Mon-Sun 11am-10pm",
+      description:
+        "Quick meals and local-style bites near LSU.",
+      products: "Meals, snacks, drinks",
+    },
+  ];
 
-  function goBack() {
-    if (screenHistory.length > 0) {
-      const previousScreen =
-        screenHistory[screenHistory.length - 1];
-
-      setScreenHistory((prev) => prev.slice(0, -1));
-      setCurrentScreen(previousScreen);
-    } else {
-      setCurrentScreen("search");
-    }
-  }
-
-  function handleLogout() {
-    setScreenHistory([]);
-    setSelectedBusiness(null);
-    setFavorites([]);
-    setUserFirstName("");
-    setUserLastName("");
-    setUserEmail("");
-    setCurrentScreen("login");
-  }
-
-  async function openBusiness(selection: Business | string) {
-    try {
-      let business: Business;
-
-      if (typeof selection === "string") {
-        const businesses =
-          await apiRequest<Business[]>("/businesses");
-
-        const matches = businesses.filter(
-          (item) => item.name === selection
-        );
-
-        if (matches.length !== 1) {
-          throw new Error(
-            "Please open this business from Search so we can identify it correctly."
-          );
-        }
-
-        business = matches[0];
-      } else {
-        business = selection;
-      }
-
-      setSelectedBusiness(business);
-      navigateTo("details");
-    } catch (error) {
-      Alert.alert(
-        "Could not open business",
-        error instanceof Error
-          ? error.message
-          : "Please try again."
-      );
-    }
-  }
-
-  function toggleFavorite(businessName: string) {
-    setFavorites((previousFavorites) =>
-      previousFavorites.includes(businessName)
-        ? previousFavorites.filter(
-            (name) => name !== businessName
-          )
-        : [...previousFavorites, businessName]
-    );
-  }
-
-  function handleSignUp(
-    firstName: string,
-    lastName: string,
-    email: string
-  ) {
-    setUserFirstName(firstName);
-    setUserLastName(lastName);
-    setUserEmail(email);
-
-    setScreenHistory([]);
+  function handleAuth(user: AuthUser) {
+    setCurrentUser(user);
     setCurrentScreen("search");
   }
 
-  const showFloatingBackButton = [
-    "map",
-    "favorites",
-    "events",
-    "submitBusiness",
-  ].includes(currentScreen);
+  function handleProfileUpdate(user: AuthUser) {
+    setCurrentUser(user);
+    setCurrentScreen("profile");
+  }
 
-  function renderScreen() {
-    switch (currentScreen) {
-      case "welcome":
-        return (
-          <WelcomeScreen
-            onLogin={() => navigateTo("login")}
-            onSignUp={() => navigateTo("signup")}
-          />
-        );
+  function handleLogout() {
+    setCurrentUser(null);
+    setFavorites([]);
+    setCurrentScreen("login");
+  }
 
-      case "login":
-        return (
-          <LoginScreen
-            onNavigate={navigateTo}
-          />
-        );
+  function openBusiness(
+    selection: Business | string
+  ) {
+    let business: Business | undefined;
 
-      case "signup":
-        return (
-          <SignUpScreen
-            onNavigate={navigateTo}
-            onSignUp={handleSignUp}
-          />
-        );
+    if (typeof selection === "string") {
+      business = localBusinesses.find(
+        (item) => item.name === selection
+      );
+    } else {
+      business = selection;
+    }
 
-      case "profile":
-  return (
-    <ProfileScreen
-      firstName={userFirstName}
-      lastName={userLastName}
-      email={userEmail}
-      onNavigate={navigateTo}
-      onLogout={handleLogout}
-    />
-  );
-      case "details":
-        if (!selectedBusiness) {
-          return (
-            <View style={styles.emptyContainer}>
-              <Text>No business selected.</Text>
+    if (!business) {
+      Alert.alert(
+        "Could not open business",
+        "Business details could not be found."
+      );
+      return;
+    }
 
-              <TouchableOpacity onPress={goBack}>
-                <Text style={styles.reviewsBackText}>
-                  Go Back
-                </Text>
-              </TouchableOpacity>
-            </View>
-          );
-        }
+    setSelectedBusiness(business);
+    setCurrentScreen("details");
+  }
 
-        return (
-          <BusinessDetailsScreen
-            business={selectedBusiness}
-            onBack={goBack}
-            onViewReviews={() => navigateTo("reviews")}
-          />
-        );
-
-      case "reviews":
-        if (!selectedBusiness) {
-          return (
-            <View style={styles.emptyContainer}>
-              <Text>No business selected.</Text>
-
-              <TouchableOpacity onPress={goBack}>
-                <Text style={styles.reviewsBackText}>
-                  Go Back
-                </Text>
-              </TouchableOpacity>
-            </View>
-          );
-        }
-
-        return (
-          <View style={styles.mapContainer}>
-            <View style={styles.reviewsHeader}>
-              <TouchableOpacity
-                onPress={goBack}
-                accessibilityRole="button"
-                accessibilityLabel="Back to business details"
-              >
-                <Text style={styles.reviewsBackText}>
-                  ← Back to Business
-                </Text>
-              </TouchableOpacity>
-
-              <Text style={styles.reviewsBusinessName}>
-                {selectedBusiness.name}
-              </Text>
-            </View>
-
-            <ReviewsScreen
-              key={selectedBusiness.id}
-              businessId={selectedBusiness.id}
-            />
-          </View>
-        );
-
-      case "map":
-        return <MapScreen />;
-
-      case "favorites":
-  return (
-    <FavoritesScreen
-      favorites={favorites}
-      onToggleFavorite={toggleFavorite}
-      onViewBusiness={openBusiness}
-      onNavigate={navigateTo}
-    />
-  );
-
-      case "events":
-        return <EventsScreen onNavigate={navigateTo} />;
-
-      case "submitBusiness":
-      case "submit":
-        return <SubmitBusinessScreen />;
-
-      case "search":
-      default:
-        return (
-          <SearchScreen
-            onViewBusiness={openBusiness}
-            onNavigate={navigateTo}
-            favorites={favorites}
-            onToggleFavorite={toggleFavorite}
-          />
-        );
+  function toggleFavorite(
+    businessName: string
+  ) {
+    if (favorites.includes(businessName)) {
+      setFavorites(
+        favorites.filter(
+          (name) => name !== businessName
+        )
+      );
+    } else {
+      setFavorites([
+        ...favorites,
+        businessName,
+      ]);
     }
   }
 
-  return (
-    <View style={styles.container}>
-      {renderScreen()}
+  if (currentScreen === "welcome") {
+    return (
+      <WelcomeScreen
+        onLogin={() =>
+          setCurrentScreen("login")
+        }
+        onSignUp={() =>
+          setCurrentScreen("signup")
+        }
+      />
+    );
+  }
 
-      {showFloatingBackButton && (
+  if (currentScreen === "login") {
+    return (
+      <LoginScreen
+        onNavigate={setCurrentScreen}
+        onLogin={handleAuth}
+      />
+    );
+  }
+
+  if (currentScreen === "signup") {
+    return (
+      <SignUpScreen
+        onNavigate={setCurrentScreen}
+        onSignUp={handleAuth}
+      />
+    );
+  }
+
+  if (currentScreen === "editProfile") {
+    if (!currentUser) {
+      return (
+        <LoginScreen
+          onNavigate={setCurrentScreen}
+          onLogin={handleAuth}
+        />
+      );
+    }
+
+    return (
+      <EditProfileScreen
+        user={currentUser}
+        onSave={handleProfileUpdate}
+        onCancel={() =>
+          setCurrentScreen("profile")
+        }
+      />
+    );
+  }
+
+  if (currentScreen === "profile") {
+    if (!currentUser) {
+      return (
+        <LoginScreen
+          onNavigate={setCurrentScreen}
+          onLogin={handleAuth}
+        />
+      );
+    }
+
+    return (
+      <ProfileScreen
+        firstName={currentUser.firstName}
+        lastName={currentUser.lastName}
+        email={currentUser.email}
+        onNavigate={setCurrentScreen}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  if (
+    currentScreen === "details" &&
+    selectedBusiness
+  ) {
+    return (
+      <BusinessDetailsScreen
+        business={selectedBusiness}
+        onBack={() =>
+          setCurrentScreen("search")
+        }
+        onViewReviews={() =>
+          setCurrentScreen("reviews")
+        }
+      />
+    );
+  }
+
+  if (
+    currentScreen === "reviews" &&
+    selectedBusiness
+  ) {
+    return (
+      <View style={styles.mapContainer}>
+        <View style={styles.reviewsHeader}>
+          <TouchableOpacity
+            onPress={() =>
+              setCurrentScreen("details")
+            }
+            accessibilityRole="button"
+          >
+            <Text style={styles.reviewsBackText}>
+              ← Back to Business
+            </Text>
+          </TouchableOpacity>
+
+          <Text
+            style={styles.reviewsBusinessName}
+          >
+            {selectedBusiness.name}
+          </Text>
+        </View>
+
+        <ReviewsScreen
+          businessId={selectedBusiness.id}
+        />
+      </View>
+    );
+  }
+
+  if (currentScreen === "favorites") {
+    return (
+      <FavoritesScreen
+        favorites={favorites}
+        onToggleFavorite={toggleFavorite}
+        onViewBusiness={openBusiness}
+        onNavigate={setCurrentScreen}
+      />
+    );
+  }
+
+  if (currentScreen === "events") {
+    return (
+      <EventsScreen
+        onNavigate={setCurrentScreen}
+      />
+    );
+  }
+
+  if (currentScreen === "submit") {
+    return (
+      <SubmitBusinessScreen
+        onNavigate={setCurrentScreen}
+      />
+    );
+  }
+
+  if (currentScreen === "map") {
+    return (
+      <View style={styles.mapContainer}>
+        <MapScreen />
+
         <TouchableOpacity
           style={styles.backButton}
-          onPress={goBack}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
+          onPress={() =>
+            setCurrentScreen("search")
+          }
         >
           <Ionicons
             name="arrow-back"
@@ -278,35 +305,32 @@ export default function App() {
           />
 
           <Text style={styles.backButtonText}>
-            Back
+            Search
           </Text>
         </TouchableOpacity>
-      )}
-    </View>
+      </View>
+    );
+  }
+
+  return (
+    <SearchScreen
+      onViewBusiness={openBusiness}
+      onNavigate={setCurrentScreen}
+      favorites={favorites}
+      onToggleFavorite={toggleFavorite}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-
   mapContainer: {
     flex: 1,
-  },
-
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
   },
 
   backButton: {
     position: "absolute",
     top: 55,
     left: 18,
-    zIndex: 999,
-    elevation: 5,
     backgroundColor: "#151515",
     paddingHorizontal: 14,
     paddingVertical: 10,
