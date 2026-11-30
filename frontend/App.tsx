@@ -25,16 +25,32 @@ import type { Business } from "./src/api";
 export default function App() {
   
 const [currentScreen, setCurrentScreen] = useState("welcome");
+  const [screenHistory, setScreenHistory] = useState<string[]>([]);
 
 
   const [selectedBusiness, setSelectedBusiness] =
   useState<Business | null>(null);
 
   const [favorites, setFavorites] = useState<string[]>([]);
-
   const [userFirstName, setUserFirstName] = useState("");
   const [userLastName, setUserLastName] = useState("");
   const [userEmail, setUserEmail] = useState("");
+
+  function navigateTo(nextScreen: string) {
+    if (nextScreen === currentScreen) return;
+    setScreenHistory((prev) => [...prev, currentScreen]);
+    setCurrentScreen(nextScreen);
+  }
+
+  function goBack() {
+    if (screenHistory.length > 0) {
+      const previousScreen = screenHistory[screenHistory.length - 1];
+      setScreenHistory((prev) => prev.slice(0, -1));
+      setCurrentScreen(previousScreen);
+    } else {
+      setCurrentScreen("search");
+    }
+  }
 
   function handleLogout() {
     setCurrentScreen("login");
@@ -74,19 +90,13 @@ const [currentScreen, setCurrentScreen] = useState("welcome");
 
   function toggleFavorite(businessName: string) {
     if (favorites.includes(businessName)) {
-      setFavorites(
-        favorites.filter((name) => name !== businessName)
-      );
+      setFavorites(favorites.filter((name) => name !== businessName));
     } else {
       setFavorites([...favorites, businessName]);
     }
   }
 
-  function handleSignUp(
-    firstName: string,
-    lastName: string,
-    email: string
-  ) {
+  function handleSignUp(firstName: string, lastName: string, email: string) {
     setUserFirstName(firstName);
     setUserLastName(lastName);
     setUserEmail(email);
@@ -110,26 +120,20 @@ const [currentScreen, setCurrentScreen] = useState("welcome");
     );
   }
 
-  if (currentScreen === "signup") {
-    return (
-      <SignUpScreen
-        onNavigate={setCurrentScreen}
-        onSignUp={handleSignUp}
-      />
-    );
-  }
+    if (currentScreen === "signup") {
+      return <SignUpScreen onNavigate={navigateTo} onSignUp={handleSignUp} />;
+    }
 
-  if (currentScreen === "profile") {
-    return (
-      <ProfileScreen
-        firstName={userFirstName}
-        lastName={userLastName}
-        email={userEmail}
-        onNavigate={setCurrentScreen}
-        onLogout={handleLogout}
-      />
-    );
-  }
+    if (currentScreen === "profile") {
+      return (
+        <ProfileScreen
+          firstName={userFirstName}
+          lastName={userLastName}
+          email={userEmail}
+          onNavigate={navigateTo}
+        />
+      );
+    }
 
   if (currentScreen === "details" && selectedBusiness) {
     return (
@@ -167,75 +171,40 @@ const [currentScreen, setCurrentScreen] = useState("welcome");
     );
   }
 
-  if (currentScreen === "favorites") {
     return (
-      <FavoritesScreen
+      <SearchScreen
+        onViewBusiness={openBusiness}
+        onNavigate={navigateTo}
         favorites={favorites}
         onToggleFavorite={toggleFavorite}
-        onViewBusiness={openBusiness}
-        onNavigate={setCurrentScreen}
       />
-    );
-  }
-
-  if (currentScreen === "events") {
-    return (
-      <EventsScreen
-        onNavigate={setCurrentScreen}
-      />
-    );
-  }
-
-  if (currentScreen === "submit") {
-    return (
-      <SubmitBusinessScreen
-        onNavigate={setCurrentScreen}
-      />
-    );
-  }
-
-  if (currentScreen === "map") {
-    return (
-      <View style={styles.mapContainer}>
-        <MapScreen />
-
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => setCurrentScreen("search")}
-        >
-          <Ionicons
-            name="arrow-back"
-            size={20}
-            color="#ffffff"
-          />
-
-          <Text style={styles.backButtonText}>
-            Search
-          </Text>
-        </TouchableOpacity>
-      </View>
     );
   }
 
   return (
-    <SearchScreen
-      onViewBusiness={openBusiness}
-      onNavigate={setCurrentScreen}
-      favorites={favorites}
-      onToggleFavorite={toggleFavorite}
-    />
+    <View style={styles.container}>
+      {renderScreen()}
+
+      {showFloatingBackButton && (
+        <TouchableOpacity style={styles.backButton} onPress={goBack}>
+          <Ionicons name="arrow-back" size={20} color="#ffffff" />
+          <Text style={styles.backButtonText}>Back</Text>
+        </TouchableOpacity>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  mapContainer: {
+  container: {
     flex: 1,
   },
-
   backButton: {
     position: "absolute",
     top: 55,
     left: 18,
+    zIndex: 999,
+    elevation: 5,
     backgroundColor: "#151515",
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -243,7 +212,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-
   backButtonText: {
     color: "#ffffff",
     fontWeight: "700",
