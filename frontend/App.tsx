@@ -4,9 +4,10 @@ import {
   TouchableOpacity,
   Text,
   StyleSheet,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
+import WelcomeScreen from "./src/screens/WelcomeScreen";
 import SearchScreen from "./src/screens/SearchScreen";
 import BusinessDetailsScreen from "./src/screens/BusinessDetailsScreen";
 import FavoritesScreen from "./src/screens/FavoritesScreen";
@@ -15,12 +16,19 @@ import LoginScreen from "./src/screens/LoginScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
 import SignUpScreen from "./src/screens/SignUpScreen";
 import SubmitBusinessScreen from "./src/screens/SubmitBusinessScreen";
+import EventsScreen from "./src/screens/EventsScreen";
+import { ReviewsScreen } from "./src/ReviewsScreen";
+import { apiRequest } from "./src/api";
+import type { Business } from "./src/api";
+
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState("login");
+  
+const [currentScreen, setCurrentScreen] = useState("welcome");
+
 
   const [selectedBusiness, setSelectedBusiness] =
-    useState("Juniper & Grain");
+  useState<Business | null>(null);
 
   const [favorites, setFavorites] = useState<string[]>([]);
 
@@ -28,9 +36,40 @@ export default function App() {
   const [userLastName, setUserLastName] = useState("");
   const [userEmail, setUserEmail] = useState("");
 
-  function openBusiness(businessName: string) {
-    setSelectedBusiness(businessName);
-    setCurrentScreen("details");
+  function handleLogout() {
+    setCurrentScreen("login");
+  }
+
+    async function openBusiness(selection: Business | string) {
+    try {
+      let business: Business;
+
+      if (typeof selection === "string") {
+        const businesses = await apiRequest<Business[]>("/businesses");
+
+        const matches = businesses.filter(
+          (item) => item.name === selection
+        );
+
+        if (matches.length !== 1) {
+          throw new Error(
+            "Please open this business from Search so we can identify it correctly."
+          );
+        }
+
+        business = matches[0];
+      } else {
+        business = selection;
+      }
+
+      setSelectedBusiness(business);
+      setCurrentScreen("details");
+    } catch (error) {
+      Alert.alert(
+        "Could not open business",
+        error instanceof Error ? error.message : "Please try again."
+      );
+    }
   }
 
   function toggleFavorite(businessName: string) {
@@ -52,10 +91,18 @@ export default function App() {
     setUserLastName(lastName);
     setUserEmail(email);
 
-    setCurrentScreen("submit");
+    setCurrentScreen("search");
   }
 
-  if (currentScreen === "login") {
+  if (currentScreen === "welcome") {
+    return (
+      <WelcomeScreen
+       onLogin={() => setCurrentScreen("login")}
+       onSignUp={() => setCurrentScreen("signup")}
+      />
+    );
+  }
+   if (currentScreen === "login") {
     return (
       <LoginScreen
         onNavigate={setCurrentScreen}
@@ -79,16 +126,44 @@ export default function App() {
         lastName={userLastName}
         email={userEmail}
         onNavigate={setCurrentScreen}
+        onLogout={handleLogout}
       />
     );
   }
 
-  if (currentScreen === "details") {
+  if (currentScreen === "details" && selectedBusiness) {
     return (
       <BusinessDetailsScreen
-        businessName={selectedBusiness}
+        business={selectedBusiness}
         onBack={() => setCurrentScreen("search")}
+        onViewReviews={() => setCurrentScreen("reviews")}
       />
+    );
+  }
+
+  if (currentScreen === "reviews" && selectedBusiness) {
+    return (
+      <View style={styles.mapContainer}>
+        <View style={styles.reviewsHeader}>
+          <TouchableOpacity
+            onPress={() => setCurrentScreen("details")}
+            accessibilityRole="button"
+          >
+            <Text style={styles.reviewsBackText}>
+              ← Back to Business
+            </Text>
+          </TouchableOpacity>
+
+          <Text style={styles.reviewsBusinessName}>
+            {selectedBusiness.name}
+          </Text>
+        </View>
+
+        <ReviewsScreen
+  key={selectedBusiness.id}
+  businessId={selectedBusiness.id}
+/>
+      </View>
     );
   }
 
@@ -103,10 +178,18 @@ export default function App() {
     );
   }
 
+  if (currentScreen === "events") {
+    return (
+      <EventsScreen
+        onNavigate={setCurrentScreen}
+      />
+    );
+  }
+
   if (currentScreen === "submit") {
     return (
-      <SubmitBusinessScreen 
-        onNavigate={setCurrentScreen} 
+      <SubmitBusinessScreen
+        onNavigate={setCurrentScreen}
       />
     );
   }
@@ -165,5 +248,25 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontWeight: "700",
     marginLeft: 5,
+  },
+
+  reviewsHeader: {
+    paddingTop: 55,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    backgroundColor: "#fbf8f3",
+  },
+
+  reviewsBackText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#ff6b21",
+  },
+
+  reviewsBusinessName: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#151515",
+    marginTop: 12,
   },
 });
