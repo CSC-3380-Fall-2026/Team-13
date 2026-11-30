@@ -7,7 +7,11 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
+
 import { Ionicons } from "@expo/vector-icons";
 
 export default function SubmitBusinessScreen({ onNavigate }: any) {
@@ -37,7 +41,7 @@ export default function SubmitBusinessScreen({ onNavigate }: any) {
           setLocation("");
           setHours("");
           setProducts("");
-          
+
           onNavigate("search");
         },
       },
@@ -45,19 +49,16 @@ export default function SubmitBusinessScreen({ onNavigate }: any) {
   };
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
       >
-        <TouchableOpacity 
-            style={styles.backButton} 
-            onPress={() => onNavigate("search")}
-        >
-          <Ionicons name="arrow-back" size={20} color="#151515" />
-          <Text style={styles.backButtonText}>Back</Text>
-        </TouchableOpacity>
-
         <Text style={styles.logo}>POPMAP</Text>
         <Text style={styles.heading}>Add a Business</Text>
         <Text style={styles.subtitle}>
@@ -109,6 +110,9 @@ export default function SubmitBusinessScreen({ onNavigate }: any) {
             placeholder="Tell us about this place..."
             placeholderTextColor="#999"
             multiline={true}
+            returnKeyType="done"
+            blurOnSubmit={true}
+            onSubmitEditing={() => Keyboard.dismiss()}
           />
 
           <Text style={styles.label}>Products / Services</Text>
@@ -119,17 +123,25 @@ export default function SubmitBusinessScreen({ onNavigate }: any) {
             placeholder="Coffee, Pastries, Free Wi-Fi..."
             placeholderTextColor="#999"
             multiline={true}
+            returnKeyType="done"
+            blurOnSubmit={true}
+            onSubmitEditing={() => Keyboard.dismiss()}
           />
         </View>
 
         <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
           <Text style={styles.submitButtonText}>Submit Business</Text>
-          <Ionicons name="checkmark-circle" size={18} color="#ffffff" style={{marginLeft: 8}} />
+          <Ionicons
+            name="checkmark-circle"
+            size={18}
+            color="#ffffff"
+            style={{ marginLeft: 8 }}
+          />
         </TouchableOpacity>
-        
+
         <View style={styles.bottomSpace} />
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -139,20 +151,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#fbf8f3",
   },
   content: {
-    paddingTop: 55,
+    paddingTop: 110,
     paddingHorizontal: 20,
-  },
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 20,
-    alignSelf: "flex-start",
-  },
-  backButtonText: {
-    color: "#151515",
-    fontWeight: "700",
-    marginLeft: 5,
-    fontSize: 15,
   },
   logo: {
     fontSize: 11,
