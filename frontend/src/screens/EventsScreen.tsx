@@ -15,6 +15,8 @@ interface PopUpEvent {
   dateTimeStr: string; 
   price: string; 
   isFavorite: boolean; 
+   latitude?: number;
+  longitude?: number;
 } 
  
 interface NavButtonProps { 
@@ -122,7 +124,17 @@ const monthNames = [
   const toggleFavorite = (id: string) => { 
     setEvents(events.map(ev => ev.id === id ? { ...ev, isFavorite: !ev.isFavorite } : ev)); 
   }; 
- 
+   const getEventsForDay = (day: number) =>
+    events.filter(ev => Number(ev.date) === day);
+
+  const selectedDayEvents = selectedCalendarDay !== null
+    ? getEventsForDay(selectedCalendarDay)
+    : [];
+
+  const handleCloseCalendar = () => {
+    setSelectedCalendarDay(null);
+    setCalendarModalVisiable(false);
+  };
   const filteredEvents = events.filter(ev => { 
     const matchesSearch = ev.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           ev.category.toLowerCase().includes(searchQuery.toLowerCase()); 
@@ -137,7 +149,7 @@ const monthNames = [
     return true; 
   }); 
  
-  return ( 
+    return ( 
     <View style={styles.container}> 
       <View style={styles.topHeader}> 
         <Text style={styles.brandTitle}>POPMAP</Text> 
@@ -257,7 +269,7 @@ const monthNames = [
         animationType="fade" 
         transparent={true} 
         visible={calendarModalVisible} 
-        onRequestClose={() => setCalendarModalVisiable(false)} 
+        onRequestClose= {handleCloseCalendar}
       > 
         <View style={styles.modalOverlay}> 
           <View style={styles.modalContent}> 
@@ -265,8 +277,8 @@ const monthNames = [
 
             <View style={styles.modalHeader}>
               <Text style={styles.modalHeaderTitle}>Event calendar</Text> 
-              <TouchableOpacity onPress={() => setCalendarModalVisiable(false)}> 
-                <Ionicons name="close" size={22} color="#555" /> 
+              <TouchableOpacity onPress={handleCloseCalendar}>
+                  <Ionicons name="close" size={22} color="#555" /> 
               </TouchableOpacity> 
             </View> 
  
@@ -287,50 +299,102 @@ const monthNames = [
  
             <View style={styles.calendarGrid}> 
               {daysInMonth.map((day) => { 
-                const isSelectedEvent = day >= 13 && day <= 15; 
+                const dayEvents = getEventsForDay(day);
+                  const isSelectedEvent = dayEvents.length > 0;
+                  const isTapped = selectedCalendarDay === day;
  
-                return ( 
-                  <View  
-                    key={day}  
-                    style={[ 
-                      styles.dayCell, 
+            return (
+                    <TouchableOpacity
+                      key={day}
+                      activeOpacity={0.75}
+                      onPress={() =>
+                        setSelectedCalendarDay(prev => (prev === day ? null : day))
+                      }
+                      style={[
+                        styles.dayCell,
+                        isSelectedEvent && styles.highlightedDayCell,
+                        isTapped && styles.tappedDay,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.dayText,
+                          isSelectedEvent && styles.highlightedDayText,
+                          isTapped && styles.tappedDayText, 
+                        ]}
+                      >
+                        {day}
+                      </Text>
+                      {isSelectedEvent && (
+                        <View
+                          style={[
+                            styles.eventDot,
+                            isTapped && styles.tappedEventDot,
+                          ]}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+ 
+       {selectedCalendarDay !== null && (
+                <View style={styles.datePopupBox}>
+                  <View style={styles.datePopupHeader}>
+                    <Text style={styles.datePopupTitle}>
+                      {monthNames[currentMonthIndex]} {selectedCalendarDay}
+                    </Text>
+                    <TouchableOpacity onPress={() => setSelectedCalendarDay(null)}>
+                      <Ionicons name="close-circle" size={18} color="#888" />
+                    </TouchableOpacity>
+                  </View>
 
-                      isSelectedEvent && styles.highlightedDayCell 
-                    ]} 
-                  > 
-                    <Text  
-                      style={[ 
-                        styles.dayText, 
-                        isSelectedEvent && styles.highlightedDayText 
-                      ]} 
-                    > 
-                      {day} 
-                    </Text> 
-                    {isSelectedEvent && <View style={styles.eventDot} />} 
-                  </View> 
-                ); 
-              })} 
-            </View> 
- 
-            <View style={styles.modalFooterRow}> 
-              <View style={styles.footerLegendGroup}> 
-                <View style={styles.legendDot} /> 
-                <Text style={styles.legendText}>Event dates</Text> 
-              </View> 
-              <Text style={styles.footerDateRange}>Nov 13–15</Text> 
-            </View> 
- 
-            <TouchableOpacity  
-              style={styles.doneButton} 
-              onPress={() => setCalendarModalVisiable(false)} 
-            > 
-              <Text style={styles.doneButtonText}>Done</Text> 
-            </TouchableOpacity> 
- 
-          </View> 
-           
-        </View> 
-      </Modal> 
+                  {selectedDayEvents.length === 0 ? (
+                    <Text style={styles.noEventsText}>
+                      No events scheduled for this date.
+                    </Text>
+                  ) : (
+                    <ScrollView style={styles.datePopupScroll} nestedScrollEnabled>
+                      {selectedDayEvents.map((ev) => (
+                        <TouchableOpacity
+                          key={ev.id}
+                          style={styles.popupEventItem}
+                          onPress={() => {
+                            handleCloseCalendar();
+                            setSelectedEvent(ev);
+                          }}
+                        >
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.popupEventCategory}>{ev.category}</Text>
+                            <Text style={styles.popupEventName}>{ev.name}</Text>
+                            <Text style={styles.popupEventMeta}>{ev.dateTimeStr}</Text>
+                          </View>
+                          <Text style={styles.popupEventPrice}>{ev.price}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                  )}
+                </View>
+              )}
+
+              <View style={styles.modalFooterRow}>
+                <View style={styles.footerLegendGroup}>
+                  <View style={styles.legendDot} />
+                  <Text style={styles.legendText}>Event dates</Text>
+                </View>
+                <Text style={styles.footerDateRange}>Nov 13–15</Text>
+              </View>
+
+              <TouchableOpacity
+                style={styles.doneButton}
+                onPress={handleCloseCalendar}
+              >
+                <Text style={styles.doneButtonText}>Done</Text>
+              </TouchableOpacity>
+
+            </View>
+          </View>
+        </Modal>
  
         <Modal 
         animationType="fade" 
@@ -473,6 +537,77 @@ const styles = StyleSheet.create({
     fontSize: 12, 
     fontWeight: "600", 
   }, 
+  tappedDay: {
+    backgroundColor: "#ff6b21",
+  },
+  tappedDayText: {
+    color: "#fff",
+    fontWeight: "800",
+  },
+  tappedEventDot: { 
+    backgroundColor: "#fff",
+  },
+  datePopupBox: { 
+    marginTop: 12,
+    backgroundColor: "#FAF9F6",
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#EFECE6",
+  },
+  datePopupHeader: { 
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  datePopupTitle: { 
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#1A1A1A",
+  },
+  datePopupScroll: { 
+    maxHeight: 140,
+  },
+  popupEventItem: { 
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#fff",
+    padding: 10,
+    borderRadius: 10,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: "#EFECE6",
+  },
+  popupEventCategory: { 
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#ff6b21",
+    letterSpacing: 0.6,
+  },
+  popupEventName: { 
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginTop: 2,
+  },
+  popupEventMeta: { 
+    fontSize: 12,
+    color: "#666",
+    marginTop: 2,
+  },
+  popupEventPrice: { 
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#1A1A1A",
+    marginLeft: 8,
+  },
+  noEventsText: { 
+    fontSize: 13,
+    color: "#777",
+    paddingVertical: 6,
+  },
   topHeader: { 
     flexDirection: 'row', 
     justifyContent: 'space-between', 
@@ -933,3 +1068,4 @@ const styles = StyleSheet.create({
     lineHeight: 20, 
   }, 
 }); 
+
