@@ -15,6 +15,7 @@ interface SearchScreenProps {
   onNavigate: (screen: string) => void;
   favorites: string[];
   onToggleFavorite: (businessName: string) => void;
+  submittedBusinesses?: any[];
 }
 
 interface Business {
@@ -30,21 +31,37 @@ export default function SearchScreen({
   onNavigate,
   favorites,
   onToggleFavorite,
+  submittedBusinesses = [],
 }: SearchScreenProps) {
   const [searchText, setSearchText] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("All");
   const [activeTab, setActiveTab] = useState("Search");
 
   const businesses: Business[] = [
-  { name: "Tiger Treats", category: "Food", distance: "0.3 mi", rating: 4.9, reviews: 128 },
-  { name: "Bengal Bandits", category: "Shopping", distance: "0.6 mi", rating: 4.8, reviews: 94 },
-  { name: "Tiger Tapers and Styling", category: "Services", distance: "0.8 mi", rating: 4.7, reviews: 76 },
-  { name: "Bayou Bites", category: "Food", distance: "1.1 mi", rating: 4.9, reviews: 203 },
-];
+    { name: "Tiger Treats", category: "Food", distance: "0.3 mi", rating: 4.9, reviews: 128 },
+    { name: "Bengal Bandits", category: "Shopping", distance: "0.6 mi", rating: 4.8, reviews: 94 },
+    { name: "Tiger Tapers and Styling", category: "Services", distance: "0.8 mi", rating: 4.7, reviews: 76 },
+    { name: "Bayou Bites", category: "Food", distance: "1.1 mi", rating: 4.9, reviews: 203 },
+  ];
+
+  const formattedSubmittedBusinesses: Business[] = submittedBusinesses.map(
+    (item) => ({
+      name: item.name,
+      category: item.category || "Local Business",
+      distance: item.distance || "New",
+      rating: item.rating ?? 5.0,
+      reviews: item.reviews ?? 0,
+    })
+  );
+
+  const allBusinesses: Business[] = [
+    ...formattedSubmittedBusinesses,
+    ...businesses,
+  ];
 
   const filters = ["All", "Food", "Shopping", "Services", "Top Rated"];
 
-  const filteredBusinesses = businesses.filter((business) => {
+  const filteredBusinesses = allBusinesses.filter((business) => {
     const matchesSearch = business.name
       .toLowerCase()
       .includes(searchText.toLowerCase());
@@ -118,11 +135,11 @@ export default function SearchScreen({
 
           <Text style={styles.sectionTitle}>Nearby places</Text>
 
-          {filteredBusinesses.map((business) => {
+          {filteredBusinesses.map((business, index) => {
             const isFavorite = favorites.includes(business.name);
 
             return (
-              <View style={styles.businessCard} key={business.name}>
+              <View style={styles.businessCard} key={`${business.name}-${index}`}>
                 <View style={styles.cardTop}>
                   <View style={styles.businessInfo}>
                     <View style={styles.iconBox}>
