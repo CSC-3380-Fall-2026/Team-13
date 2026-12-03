@@ -5,6 +5,7 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -13,6 +14,7 @@ interface ProfileScreenProps {
   lastName: string;
   email: string;
   onNavigate: (screen: string) => void;
+  onLogout: () => void;
 }
 
 interface DetailRowProps {
@@ -20,13 +22,20 @@ interface DetailRowProps {
   value: string;
 }
 
-function DetailRow({ label, value }: DetailRowProps) {
+function DetailRow({
+  label,
+  value,
+}: DetailRowProps) {
   return (
     <View style={styles.detailGroup}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>
+        {label}
+      </Text>
 
       <View style={styles.detailBox}>
-        <Text style={styles.detailText}>{value}</Text>
+        <Text style={styles.detailText}>
+          {value}
+        </Text>
       </View>
     </View>
   );
@@ -54,7 +63,11 @@ function NavButton({
       <Ionicons
         name={icon}
         size={22}
-        color={active ? "#ff6b21" : "#999"}
+        color={
+          active
+            ? "#ff6b21"
+            : "#999"
+        }
       />
 
       <Text
@@ -75,27 +88,43 @@ export default function ProfileScreen({
   lastName,
   email,
   onNavigate,
+  onLogout,
 }: ProfileScreenProps) {
-  const fullName = `${firstName} ${lastName}`;
+  const fullName =
+    `${firstName} ${lastName}`;
 
   const initials =
-    firstName.charAt(0).toUpperCase() +
-    lastName.charAt(0).toUpperCase();
+    (firstName?.charAt(0) || "") +
+    (lastName?.charAt(0) || "");
 
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={
+          styles.content
+        }
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headerRow}>
           <View>
-            <Text style={styles.logo}>POPMAP</Text>
-            <Text style={styles.heading}>Profile</Text>
+            <Text style={styles.logo}>
+              POPMAP
+            </Text>
+
+            <Text style={styles.heading}>
+              Profile
+            </Text>
           </View>
 
-          <TouchableOpacity style={styles.editButton}>
-            <Text style={styles.editButtonText}>
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() =>
+              onNavigate("editProfile")
+            }
+          >
+            <Text
+              style={styles.editButtonText}
+            >
               Edit Profile
             </Text>
           </TouchableOpacity>
@@ -104,7 +133,7 @@ export default function ProfileScreen({
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
-              {initials}
+              {initials.toUpperCase()}
             </Text>
           </View>
 
@@ -113,7 +142,9 @@ export default function ProfileScreen({
               {fullName}
             </Text>
 
-            <Text style={styles.role}>User</Text>
+            <Text style={styles.role}>
+              User
+            </Text>
           </View>
         </View>
 
@@ -143,34 +174,89 @@ export default function ProfileScreen({
         </View>
 
         <TouchableOpacity
+          style={
+            styles.submitBusinessButton
+          }
+          onPress={() =>
+            onNavigate("submit")
+          }
+        >
+          <Ionicons
+            name="add-circle-outline"
+            size={20}
+            color="#ffffff"
+          />
+
+          <Text
+            style={
+              styles.submitBusinessText
+            }
+          >
+            Submit a Business
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           style={styles.logoutButton}
-          onPress={() => onNavigate("login")}
+          onPress={() => {
+            Alert.alert(
+              "Log Out",
+              "Are you sure you want to log out?",
+              [
+                {
+                  text: "Cancel",
+                  style: "cancel",
+                },
+                {
+                  text: "Log Out",
+                  style: "destructive",
+                  onPress: onLogout,
+                },
+              ]
+            );
+          }}
         >
           <Text style={styles.logoutText}>
             Log Out
           </Text>
         </TouchableOpacity>
 
-        <View style={styles.bottomSpace} />
+        <View
+          style={styles.bottomSpace}
+        />
       </ScrollView>
 
       <View style={styles.nav}>
         <NavButton
           label="Map"
           icon="map-outline"
-          onPress={() => onNavigate("map")}
+          onPress={() =>
+            onNavigate("map")
+          }
         />
 
         <NavButton
           label="Search"
           icon="search-outline"
-          onPress={() => onNavigate("search")}
+          onPress={() =>
+            onNavigate("search")
+          }
         />
 
         <NavButton
           label="Favorites"
           icon="heart-outline"
-          onPress={() => onNavigate("favorites")}
+          onPress={() =>
+            onNavigate("favorites")
+          }
+        />
+
+        <NavButton
+          label="Events"
+          icon="calendar-outline"
+          onPress={() =>
+            onNavigate("events")
+          }
         />
 
         <NavButton
@@ -322,6 +408,22 @@ const styles = StyleSheet.create({
     color: "#333",
   },
 
+  submitBusinessButton: {
+    height: 46,
+    backgroundColor: "#151515",
+    borderRadius: 23,
+    justifyContent: "center",
+    alignItems: "center",
+    flexDirection: "row",
+    marginTop: 20,
+  },
+
+  submitBusinessText: {
+    color: "#ffffff",
+    fontWeight: "700",
+    marginLeft: 7,
+  },
+
   logoutButton: {
     height: 46,
     borderWidth: 1,
@@ -329,7 +431,7 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 20,
+    marginTop: 12,
   },
 
   logoutText: {
@@ -342,6 +444,10 @@ const styles = StyleSheet.create({
   },
 
   nav: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
     height: 78,
     backgroundColor: "#fff",
     borderTopWidth: 1,

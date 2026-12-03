@@ -4,9 +4,11 @@ import {
   TouchableOpacity,
   Text,
   StyleSheet,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
+import WelcomeScreen from "./src/screens/WelcomeScreen";
 import SearchScreen from "./src/screens/SearchScreen";
 import BusinessDetailsScreen from "./src/screens/BusinessDetailsScreen";
 import FavoritesScreen from "./src/screens/FavoritesScreen";
@@ -15,50 +17,151 @@ import LoginScreen from "./src/screens/LoginScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
 import SignUpScreen from "./src/screens/SignUpScreen";
 import SubmitBusinessScreen from "./src/screens/SubmitBusinessScreen";
+import EventsScreen from "./src/screens/EventsScreen";
+import EditProfileScreen from "./src/screens/EditProfileScreen";
+import { ReviewsScreen } from "./src/ReviewsScreen";
+
+import type { Business } from "./src/services/api";
+import type { AuthUser } from "./src/services/authApi";
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState("login");
+  const [currentScreen, setCurrentScreen] =
+    useState("welcome");
 
   const [selectedBusiness, setSelectedBusiness] =
-    useState("Juniper & Grain");
+    useState<Business | null>(null);
 
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favorites, setFavorites] =
+    useState<string[]>([]);
 
-  const [userFirstName, setUserFirstName] = useState("");
-  const [userLastName, setUserLastName] = useState("");
-  const [userEmail, setUserEmail] = useState("");
+  const [submittedBusinesses, setSubmittedBusinesses] = useState<any[]>([]);
 
-  function openBusiness(businessName: string) {
-    setSelectedBusiness(businessName);
+function handleAddBusiness(newBusiness: any) {
+  setSubmittedBusinesses((prev) => [newBusiness, ...prev]);
+}
+
+  const [currentUser, setCurrentUser] =
+    useState<AuthUser | null>(null);
+
+  const localBusinesses: Business[] = [
+    {
+      id: 1,
+      name: "Tiger Treats",
+      location: "LSU Campus",
+      category: "Food",
+      hours: "Mon-Sun 10am-9pm",
+      description:
+        "A campus snack spot serving desserts, treats, and drinks.",
+      products: "Desserts, snacks, drinks",
+    },
+    {
+      id: 2,
+      name: "Bengal Bandits",
+      location: "LSU Campus",
+      category: "Shopping",
+      hours: "Mon-Sat 10am-7pm",
+      description:
+        "An LSU-inspired shop featuring clothing, accessories, and campus essentials.",
+      products: "Clothing, accessories, campus items",
+    },
+    {
+      id: 3,
+      name: "Tiger Tapers and Styling",
+      location: "LSU Campus",
+      category: "Services",
+      hours: "Mon-Sat 9am-7pm",
+      description:
+        "Haircuts and styling services for students near campus.",
+      products: "Haircuts, styling, hair services",
+    },
+    {
+      id: 4,
+      name: "Bayou Bites",
+      location: "LSU Campus",
+      category: "Food",
+      hours: "Mon-Sun 11am-10pm",
+      description:
+        "Quick meals and local-style bites near LSU.",
+      products: "Meals, snacks, drinks",
+    },
+  ];
+
+  function handleAuth(user: AuthUser) {
+    setCurrentUser(user);
+    setCurrentScreen("search");
+  }
+
+  function handleProfileUpdate(user: AuthUser) {
+    setCurrentUser(user);
+    setCurrentScreen("profile");
+  }
+
+  function handleLogout() {
+    setCurrentUser(null);
+    setFavorites([]);
+    setCurrentScreen("login");
+  }
+
+  function openBusiness(
+    selection: Business | string
+  ) {
+    let business: Business | undefined;
+
+    if (typeof selection === "string") {
+      business = [...submittedBusinesses, ...localBusinesses].find(
+        (item) => item.name === selection
+      );
+    } else {
+      business = selection;
+    }
+
+    if (!business) {
+      Alert.alert(
+        "Could not open business",
+        "Business details could not be found."
+      );
+      return;
+    }
+
+    setSelectedBusiness(business);
     setCurrentScreen("details");
   }
 
-  function toggleFavorite(businessName: string) {
+  function toggleFavorite(
+    businessName: string
+  ) {
     if (favorites.includes(businessName)) {
       setFavorites(
-        favorites.filter((name) => name !== businessName)
+        favorites.filter(
+          (name) => name !== businessName
+        )
       );
     } else {
-      setFavorites([...favorites, businessName]);
+      setFavorites([
+        ...favorites,
+        businessName,
+      ]);
     }
   }
 
-  function handleSignUp(
-    firstName: string,
-    lastName: string,
-    email: string
-  ) {
-    setUserFirstName(firstName);
-    setUserLastName(lastName);
-    setUserEmail(email);
-
-    setCurrentScreen("submit");
+  if (currentScreen === "welcome") {
+    return (
+      <WelcomeScreen
+        onLogin={() =>
+          setCurrentScreen("login")
+        }
+        onSignUp={() =>
+          setCurrentScreen("signup")
+        }
+      />
+    );
   }
 
   if (currentScreen === "login") {
     return (
       <LoginScreen
         onNavigate={setCurrentScreen}
+        onLogin={handleAuth}
       />
     );
   }
@@ -67,28 +170,99 @@ export default function App() {
     return (
       <SignUpScreen
         onNavigate={setCurrentScreen}
-        onSignUp={handleSignUp}
+        onSignUp={handleAuth}
+      />
+    );
+  }
+
+  if (currentScreen === "editProfile") {
+    if (!currentUser) {
+      return (
+        <LoginScreen
+          onNavigate={setCurrentScreen}
+          onLogin={handleAuth}
+        />
+      );
+    }
+
+    return (
+      <EditProfileScreen
+        user={currentUser}
+        onSave={handleProfileUpdate}
+        onCancel={() =>
+          setCurrentScreen("profile")
+        }
       />
     );
   }
 
   if (currentScreen === "profile") {
+    if (!currentUser) {
+      return (
+        <LoginScreen
+          onNavigate={setCurrentScreen}
+          onLogin={handleAuth}
+        />
+      );
+    }
+
     return (
       <ProfileScreen
-        firstName={userFirstName}
-        lastName={userLastName}
-        email={userEmail}
+        firstName={currentUser.firstName}
+        lastName={currentUser.lastName}
+        email={currentUser.email}
         onNavigate={setCurrentScreen}
+        onLogout={handleLogout}
       />
     );
   }
 
-  if (currentScreen === "details") {
+  if (
+    currentScreen === "details" &&
+    selectedBusiness
+  ) {
     return (
       <BusinessDetailsScreen
-        businessName={selectedBusiness}
-        onBack={() => setCurrentScreen("search")}
+        business={selectedBusiness}
+        onBack={() =>
+          setCurrentScreen("search")
+        }
+        onViewReviews={() =>
+          setCurrentScreen("reviews")
+        }
       />
+    );
+  }
+
+  if (
+    currentScreen === "reviews" &&
+    selectedBusiness
+  ) {
+    return (
+      <View style={styles.mapContainer}>
+        <View style={styles.reviewsHeader}>
+          <TouchableOpacity
+            onPress={() =>
+              setCurrentScreen("details")
+            }
+            accessibilityRole="button"
+          >
+            <Text style={styles.reviewsBackText}>
+              ← Back to Business
+            </Text>
+          </TouchableOpacity>
+
+          <Text
+            style={styles.reviewsBusinessName}
+          >
+            {selectedBusiness.name}
+          </Text>
+        </View>
+
+        <ReviewsScreen
+          businessId={selectedBusiness.id}
+        />
+      </View>
     );
   }
 
@@ -103,10 +277,19 @@ export default function App() {
     );
   }
 
+  if (currentScreen === "events") {
+    return (
+      <EventsScreen
+        onNavigate={setCurrentScreen}
+      />
+    );
+  }
+
   if (currentScreen === "submit") {
     return (
-      <SubmitBusinessScreen 
-        onNavigate={setCurrentScreen} 
+      <SubmitBusinessScreen
+        onNavigate={setCurrentScreen}
+        onAddBusiness={handleAddBusiness}
       />
     );
   }
@@ -118,7 +301,9 @@ export default function App() {
 
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => setCurrentScreen("search")}
+          onPress={() =>
+            setCurrentScreen("search")
+          }
         >
           <Ionicons
             name="arrow-back"
@@ -140,6 +325,7 @@ export default function App() {
       onNavigate={setCurrentScreen}
       favorites={favorites}
       onToggleFavorite={toggleFavorite}
+      submittedBusinesses={submittedBusinesses}
     />
   );
 }
@@ -165,5 +351,25 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontWeight: "700",
     marginLeft: 5,
+  },
+
+  reviewsHeader: {
+    paddingTop: 55,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    backgroundColor: "#fbf8f3",
+  },
+
+  reviewsBackText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#ff6b21",
+  },
+
+  reviewsBusinessName: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#151515",
+    marginTop: 12,
   },
 });
