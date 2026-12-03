@@ -1,4 +1,4 @@
-export const API_BASE_URL = "http://192.168.1.100:8080";
+export const API_BASE_URL = "https://light-walls-love.loca.lt";
 
 export interface Business {
   id: number;

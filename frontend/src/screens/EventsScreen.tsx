@@ -103,7 +103,8 @@ export default function EventsScreen({ onNavigate }: { onNavigate: (screen: stri
   const [searchQuery, setSearchQuery] = useState(''); 
 const [selectedEvent, setSelectedEvent] = useState<any>(null); 
  
-  
+const [selectedCalendarDay, setSelectedCalendarDay] =
+  useState<number | null>(null);
 
   const currentDate = new Date(); 
   const currentMonthIndex = currentDate.getMonth();  
