@@ -14,7 +14,10 @@ import {
 
 import { Ionicons } from "@expo/vector-icons";
 
-export default function SubmitBusinessScreen({ onNavigate }: any) {
+export default function SubmitBusinessScreen({
+  onNavigate,
+  onAddBusiness,
+}: any) {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
@@ -29,6 +32,22 @@ export default function SubmitBusinessScreen({ onNavigate }: any) {
         "Business Name and Location are required!"
       );
       return;
+    }
+
+    const newBusiness = {
+      id: Date.now(),
+      name: name.trim(),
+      category: category.trim() || "Local Business",
+      description: description.trim(),
+      location: location.trim(),
+      address: location.trim(),
+      hours: hours.trim() || "Hours not listed",
+      products: products.trim(),
+      rating: 5.0,
+    };
+
+    if (onAddBusiness) {
+      onAddBusiness(newBusiness);
     }
 
     Alert.alert("Success", "Business submitted successfully!", [

@@ -21,7 +21,7 @@ import EventsScreen from "./src/screens/EventsScreen";
 import EditProfileScreen from "./src/screens/EditProfileScreen";
 import { ReviewsScreen } from "./src/ReviewsScreen";
 
-import type { Business } from "./src/api";
+import type { Business } from "./src/services/api";
 import type { AuthUser } from "./src/services/authApi";
 
 export default function App() {
@@ -33,6 +33,12 @@ export default function App() {
 
   const [favorites, setFavorites] =
     useState<string[]>([]);
+
+  const [submittedBusinesses, setSubmittedBusinesses] = useState<any[]>([]);
+
+function handleAddBusiness(newBusiness: any) {
+  setSubmittedBusinesses((prev) => [newBusiness, ...prev]);
+}
 
   const [currentUser, setCurrentUser] =
     useState<AuthUser | null>(null);
@@ -102,7 +108,7 @@ export default function App() {
     let business: Business | undefined;
 
     if (typeof selection === "string") {
-      business = localBusinesses.find(
+      business = [...submittedBusinesses, ...localBusinesses].find(
         (item) => item.name === selection
       );
     } else {
@@ -283,6 +289,7 @@ export default function App() {
     return (
       <SubmitBusinessScreen
         onNavigate={setCurrentScreen}
+        onAddBusiness={handleAddBusiness}
       />
     );
   }
@@ -318,6 +325,7 @@ export default function App() {
       onNavigate={setCurrentScreen}
       favorites={favorites}
       onToggleFavorite={toggleFavorite}
+      submittedBusinesses={submittedBusinesses}
     />
   );
 }
