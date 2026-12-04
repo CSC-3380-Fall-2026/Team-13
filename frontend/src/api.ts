@@ -1,4 +1,4 @@
-export const API_BASE_URL = "https://light-walls-love.loca.lt";
+export const API_BASE_URL = "https://chatty-brooms-remain.loca.lt";
 
 export interface Business {
   id: number;

@@ -3,8 +3,13 @@ import React, { useState } from 'react';
 import {StyleSheet, Text,  View,  TextInput,  TouchableOpacity,  ScrollView,  FlatList, Modal } from 'react-native'; 
 import { Ionicons } from '@expo/vector-icons'; 
  
- 
- 
+ interface EventsScreenProps {
+  onNavigate: (screen: string) => void;
+  favorites: string[];
+  onToggleFavorite: (businessName: string) => void;
+ } 
+
+
 interface PopUpEvent { 
   id: string; 
   day: string; 
@@ -65,7 +70,7 @@ export const INITIAL_EVENTS: PopUpEvent[] = [
     date: '13', 
     category: 'LIVE MUSIC', 
     name: 'Acoustic night', 
-    location: 'Juniper & Grain • 0.3 mi', 
+    location: 'Tiger Treats • 0.3 mi', 
     dateTimeStr: 'Fri, Nov 13 • 6–9 PM', 
     price: 'Free', 
     isFavorite: false, 
@@ -75,8 +80,8 @@ export const INITIAL_EVENTS: PopUpEvent[] = [
     day: 'SAT', 
     date: '14', 
     category: 'SHOP LOCAL', 
-    name: 'The neighborhood pop-up', 
-    location: 'North & Pine • 0.6 mi', 
+    name: 'The Neighborhood Pop-Up', 
+    location: 'Bengal Bandits • 0.6 mi', 
     dateTimeStr: 'Sat, Nov 14 • 10 AM–4 PM', 
     price: 'Free', 
     isFavorite: false, 
@@ -87,23 +92,28 @@ export const INITIAL_EVENTS: PopUpEvent[] = [
     date: '15', 
     category: 'WORKSHOP', 
     name: 'Sunday pottery club', 
-    location: 'Common Ground Studio • 0.8 mi', 
+    location: 'Bayou Bandits • 0.8 mi', 
     dateTimeStr: 'Sun, Nov 15 • 11 AM–1 PM', 
     price: '$25', 
     isFavorite: false, 
   }, 
 ]; 
  
-export default function EventsScreen({ onNavigate }: { onNavigate: (screen: string) => void }): React.JSX.Element { 
+export default function EventsScreen({onNavigate, favorites=[], onToggleFavorite,}: EventsScreenProps): React.JSX.Element { 
 
   const [activeFilter, setActiveFilter] = useState('All events'); 
   const [filterModalVisible, setFilterModalVisible] = useState(false); 
   const [events, setEvents] = useState<PopUpEvent[]>(INITIAL_EVENTS); 
   const [calendarModalVisible, setCalendarModalVisiable] = useState(false); 
   const [searchQuery, setSearchQuery] = useState(''); 
-const [selectedEvent, setSelectedEvent] = useState<any>(null); 
- 
-const [selectedCalendarDay, setSelectedCalendarDay] =
+  const [selectedEvent, setSelectedEvent] = useState<any>(null); 
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+const categoryOptions = [
+    'All',
+    ...Array.from(new Set(events.map((ev) => ev.category))),
+  ];
+  
+  const [selectedCalendarDay, setSelectedCalendarDay] =
   useState<number | null>(null);
 
   const currentDate = new Date(); 
@@ -122,9 +132,20 @@ const monthNames = [
   const totalDaysInCurrentMonth = new Date(currentYear, currentMonthIndex + 1, 0).getDate(); 
   const daysInMonth = Array.from({ length: totalDaysInCurrentMonth }, (_, i) => i + 1); 
  
-  const toggleFavorite = (id: string) => { 
-    setEvents(events.map(ev => ev.id === id ? { ...ev, isFavorite: !ev.isFavorite } : ev)); 
-  }; 
+  const toggleFavorite = (id: string) => {
+    const targetEvent = events.find((ev) => ev.id === id);
+
+    setEvents((prev) =>
+      prev.map((ev) =>
+        ev.id === id ? { ...ev, isFavorite: !ev.isFavorite } : ev
+      )
+    );
+
+    if (targetEvent) {
+      onToggleFavorite?.(targetEvent.name);
+    }
+  };
+
    const getEventsForDay = (day: number) =>
     events.filter(ev => Number(ev.date) === day);
 
@@ -137,10 +158,16 @@ const monthNames = [
     setCalendarModalVisiable(false);
   };
   const filteredEvents = events.filter(ev => { 
+    const isFavorite = favorites.includes(ev.name);
+
     const matchesSearch = ev.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           ev.category.toLowerCase().includes(searchQuery.toLowerCase()); 
     if (!matchesSearch) return false; 
  
+    if (selectedCategory !== 'All' && ev.category !== selectedCategory) {
+      return false;
+    }
+    
     if (activeFilter === 'Today') { 
       return ev.date === todayDateNum; 
     } else if (activeFilter === 'This weekend') { 
@@ -182,13 +209,20 @@ const monthNames = [
               onChangeText={setSearchQuery} 
             /> 
           </View> 
-         <TouchableOpacity  
-            style={styles.filterButton}  
-            onPress={() => setFilterModalVisible(true)} 
-            activeOpacity={0.8} 
-          > 
-            <Ionicons name="options-outline" size={18} color="#333" /> 
-          </TouchableOpacity> 
+         <TouchableOpacity
+            style={[
+              styles.filterButton,
+              selectedCategory !== 'All' && styles.filterButtonActive,
+            ]}
+            onPress={() => setFilterModalVisible(true)}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name="options-outline"
+              size={18}
+              color={selectedCategory !== 'All' ? '#fff' : '#333'}
+            />
+          </TouchableOpacity>
         </View> 
  
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillsContainer}> 
@@ -222,7 +256,11 @@ const monthNames = [
           <Text style={styles.resultsCount}>3 this week</Text> 
         </View> 
  
-        {filteredEvents.map((item) => ( 
+        {filteredEvents.map((item) => {
+          const isFavorited =
+            favorites.includes(item.name) || item.isFavorite;
+
+            return(
           <View key={item.id} style={styles.eventCard}> 
             <View style={styles.cardHeader}> 
               <View style={styles.dateBox}> 
@@ -238,11 +276,12 @@ const monthNames = [
                 <Text style={styles.eventTime}>{item.dateTimeStr}</Text> 
               </View> 
  
-              <TouchableOpacity onPress={() => toggleFavorite(item.id)} style={styles.favButton}> 
+              <TouchableOpacity onPress={() => toggleFavorite(item.id)} 
+              style={styles.favButton}> 
                 <Ionicons  
-                  name={item.isFavorite ? "heart" : "heart-outline"}  
+                  name={isFavorited ? "heart" : "heart-outline"}  
                   size={20}  
-                  color={item.isFavorite ? "#FF3B30" : "#666"}  
+                  color={isFavorited ? "#FF3B30" : "#666"}  
                 /> 
               </TouchableOpacity> 
             </View> 
@@ -262,10 +301,61 @@ const monthNames = [
             </View> 
             
           </View> 
-        ))} 
+            );
+})} 
  
         <View style={{ height: 20 }} /> 
   
+<Modal
+          animationType="fade"
+          transparent={true}
+          visible={filterModalVisible}
+          onRequestClose={() => setFilterModalVisible(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalHeaderTitle}>Filter by category</Text>
+                <TouchableOpacity onPress={() => setFilterModalVisible(false)}>
+                  <Ionicons name="close" size={22} color="#555" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.categoryOptionsWrap}>
+                {categoryOptions.map((category) => {
+                  const isSelected = selectedCategory === category;
+                  return (
+                    <TouchableOpacity
+                      key={category}
+                      style={[
+                        styles.categoryOptionChip,
+                        isSelected && styles.categoryOptionChipActive,
+                      ]}
+                      onPress={() => setSelectedCategory(category)}
+                    >
+                      <Text
+                        style={[
+                          styles.categoryOptionText,
+                          isSelected && styles.categoryOptionTextActive,
+                        ]}
+                      >
+                        {category}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <TouchableOpacity
+                style={styles.doneButton}
+                onPress={() => setFilterModalVisible(false)}
+              >
+                <Text style={styles.doneButtonText}>Apply Filter</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+
         <Modal 
         animationType="fade" 
         transparent={true} 
@@ -425,17 +515,17 @@ const monthNames = [
                  
                 <View style={styles.detailRow}> 
                   <Ionicons name="location-outline" size={16} color="#ff6b21" /> 
-                  <Text style={styles.detailText}>{selectedEvent.venue}</Text> 
+                  <Text style={styles.detailText}>{selectedEvent.location}</Text> 
                 </View> 
  
                 <View style={styles.detailRow}> 
                   <Ionicons name="time-outline" size={16} color="#ff6b21" /> 
-                  <Text style={styles.detailText}>{selectedEvent.dateStr}</Text> 
+                  <Text style={styles.detailText}>{selectedEvent.dateTimeStr}</Text> 
                 </View> 
  
                 <Text style={styles.detailDescriptionLabel}>About this event</Text> 
                 <Text style={styles.detailDescriptionText}> 
-                  Join us for {selectedEvent.title}, hosted locally! Experience great community vibes, connect with neighbors, and enjoy a wonderful time. 
+                  Join us for {selectedEvent.name}, hosted locally! Experience great community vibes, connect with neighbors, and enjoy a wonderful time. 
                 </Text> 
               </View> 
             )} 
@@ -473,7 +563,7 @@ const monthNames = [
                   style={styles.navItem} 
                   onPress={() => onNavigate("favorites")} 
                 > 
-            <Ionicons name="heart" size={20} color="#999" /> 
+            <Ionicons name="heart-outline" size={20} color="#999" /> 
                   <Text style={styles.navText}>Favorites</Text>  
           </TouchableOpacity> 
  
@@ -547,6 +637,37 @@ const styles = StyleSheet.create({
   },
   tappedEventDot: { 
     backgroundColor: "#fff",
+  },
+  filterButtonActive: {
+    backgroundColor: '#FF6600',
+    borderColor: '#FF6600',
+  },
+  categoryOptionsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 20,
+  },
+  categoryOptionChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 18,
+    backgroundColor: '#FAF9F6',
+    borderWidth: 1,
+    borderColor: '#E5E0DA',
+  },
+  categoryOptionChipActive: {
+    backgroundColor: '#FF6600',
+    borderColor: '#FF6600',
+  },
+  categoryOptionText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#333',
+  },
+  categoryOptionTextActive: {
+    color: '#fff',
+    fontWeight: '700',
   },
   datePopupBox: { 
     marginTop: 12,
@@ -822,7 +943,7 @@ const styles = StyleSheet.create({
     borderRadius: 2, 
     backgroundColor: "#c24907", 
     position: "absolute", 
-    bottom: 8, 
+    bottom: 3, 
   }, 
   modalFooterRow: { 
     flexDirection: "row", 

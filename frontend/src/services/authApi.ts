@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://light-walls-love.loca.lt";
+const API_BASE_URL = "https://chatty-brooms-remain.loca.lt";
 
 export interface AuthUser {
   id: number;

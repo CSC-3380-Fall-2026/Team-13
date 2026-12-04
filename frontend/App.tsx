@@ -275,6 +275,8 @@ export default function App() {
     return (
       <EventsScreen
         onNavigate={setCurrentScreen}
+        favorites={favorites}
+        onToggleFavorite={toggleFavorite}
       />
     );
   }
