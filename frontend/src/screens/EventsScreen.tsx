@@ -19,7 +19,6 @@ interface PopUpEvent {
   location: string; 
   dateTimeStr: string; 
   price: string; 
-  isFavorite: boolean; 
    latitude?: number;
   longitude?: number;
 } 
@@ -73,7 +72,6 @@ export const INITIAL_EVENTS: PopUpEvent[] = [
     location: 'Tiger Treats • 0.3 mi', 
     dateTimeStr: 'Fri, Nov 13 • 6–9 PM', 
     price: 'Free', 
-    isFavorite: false, 
   }, 
   { 
     id: '2', 
@@ -84,7 +82,6 @@ export const INITIAL_EVENTS: PopUpEvent[] = [
     location: 'Bengal Bandits • 0.6 mi', 
     dateTimeStr: 'Sat, Nov 14 • 10 AM–4 PM', 
     price: 'Free', 
-    isFavorite: false, 
   }, 
   { 
     id: '3', 
@@ -95,7 +92,6 @@ export const INITIAL_EVENTS: PopUpEvent[] = [
     location: 'Bayou Bandits • 0.8 mi', 
     dateTimeStr: 'Sun, Nov 15 • 11 AM–1 PM', 
     price: '$25', 
-    isFavorite: false, 
   }, 
 ]; 
  
@@ -131,15 +127,11 @@ const monthNames = [
  
   const totalDaysInCurrentMonth = new Date(currentYear, currentMonthIndex + 1, 0).getDate(); 
   const daysInMonth = Array.from({ length: totalDaysInCurrentMonth }, (_, i) => i + 1); 
- 
+  const firstDayOfWeek = new Date(currentYear, currentMonthIndex, 1).getDay();
+  const leadingBlankDays = Array.from({ length: firstDayOfWeek }, () => null);
+
   const toggleFavorite = (id: string) => {
     const targetEvent = events.find((ev) => ev.id === id);
-
-    setEvents((prev) =>
-      prev.map((ev) =>
-        ev.id === id ? { ...ev, isFavorite: !ev.isFavorite } : ev
-      )
-    );
 
     if (targetEvent) {
       onToggleFavorite?.(targetEvent.name);
@@ -158,7 +150,6 @@ const monthNames = [
     setCalendarModalVisiable(false);
   };
   const filteredEvents = events.filter(ev => { 
-    const isFavorite = favorites.includes(ev.name);
 
     const matchesSearch = ev.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           ev.category.toLowerCase().includes(searchQuery.toLowerCase()); 
@@ -225,14 +216,14 @@ const monthNames = [
           </TouchableOpacity>
         </View> 
  
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillsContainer}> 
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabContainer}> 
           {['All events', 'Today', 'This weekend'].map((filter) => ( 
             <TouchableOpacity  
               key={filter} 
-              style={[styles.pill, activeFilter === filter && styles.pillActive]} 
+              style={[styles.tab, activeFilter === filter && styles.active]} 
               onPress={() => setActiveFilter(filter)} 
             > 
-              <Text style={[styles.pillText, activeFilter === filter && styles.pillTextActive]}> 
+              <Text style={[styles.text, activeFilter === filter && styles.textActive]}> 
                 {filter} 
               </Text> 
             </TouchableOpacity> 
@@ -257,8 +248,7 @@ const monthNames = [
         </View> 
  
         {filteredEvents.map((item) => {
-          const isFavorited =
-            favorites.includes(item.name) || item.isFavorite;
+          const isFavorited = favorites.includes(item.name);
 
             return(
           <View key={item.id} style={styles.eventCard}> 
@@ -375,8 +365,8 @@ const monthNames = [
  
             <View style={styles.monthHeaderRow}> 
               <Text style={styles.monthTitle}>{currentMonthName}</Text> 
-              <View style={styles.eventsPill}> 
-                <Text style={styles.eventsPillText}>3 events</Text> 
+              <View style={styles.events}> 
+                <Text style={styles.eventsText}>3 events</Text> 
               </View> 
             </View> 
  
@@ -389,6 +379,9 @@ const monthNames = [
 
  
             <View style={styles.calendarGrid}> 
+              {leadingBlankDays.map((_, index) => (
+                <View key={index} style={styles.dayCell} />
+              ))}
               {daysInMonth.map((day) => { 
                 const dayEvents = getEventsForDay(day);
                   const isSelectedEvent = dayEvents.length > 0;
@@ -563,7 +556,7 @@ const monthNames = [
                   style={styles.navItem} 
                   onPress={() => onNavigate("favorites")} 
                 > 
-            <Ionicons name="heart-outline" size={20} color="#999" /> 
+            <Ionicons name="heart-outline" size={22} color="#999" /> 
                   <Text style={styles.navText}>Favorites</Text>  
           </TouchableOpacity> 
  
@@ -889,13 +882,13 @@ const styles = StyleSheet.create({
     fontWeight: "800", 
     color: "#151515", 
   }, 
-  eventsPill: { 
+  events: { 
     backgroundColor: "#fbebe2", 
     paddingHorizontal: 10, 
     paddingVertical: 4, 
     borderRadius: 12, 
   }, 
-  eventsPillText: { 
+  eventsText: { 
     color: "#c24907", 
     fontSize: 11, 
     fontWeight: "700", 
@@ -997,11 +990,11 @@ const styles = StyleSheet.create({
     alignItems: 'center', 
     marginLeft: 10, 
   }, 
-  pillsContainer: { 
+  tabContainer: { 
     flexDirection: 'row', 
     marginBottom: 24, 
   }, 
-  pill: { 
+  tab: { 
     paddingHorizontal: 18, 
     paddingVertical: 10, 
     borderRadius: 20, 
@@ -1010,16 +1003,16 @@ const styles = StyleSheet.create({
     borderColor: '#E5E0DA', 
     marginRight: 10, 
   }, 
-  pillActive: { 
+  active: { 
     backgroundColor: '#FF6600', 
     borderColor: '#FF6600', 
   }, 
-  pillText: { 
+  text: { 
     fontSize: 14, 
     fontWeight: '600', 
     color: '#444', 
   }, 
-  pillTextActive: { 
+  textActive: { 
     color: '#fff', 
   }, 
   sectionHeaderRow: { 

@@ -7,7 +7,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import MapView, { Marker, PROVIDER_DEFAULT, Region } from 'react-native-maps';
+import MapView, { Marker, Callout, PROVIDER_DEFAULT, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -30,11 +30,11 @@ const MAP_EVENTS: MapEventMarker[] = [
     price: '$10',
     latitude: 30.4515,
     longitude: -91.1871,
-    dateTime: '2026-06-15T19:00:00Z',
-    title: 'Acoustic Night at The Blue Note',
-    description: 'Enjoy a night of live acoustic music at The Blue Note. Featuring local artists and a cozy atmosphere.',
+    dateTime: '2026-06-15, Time: 6pm-9pm',
+    title: 'Acoustic Night at Bayou Bites',
+    description: 'Enjoy a night of live acoustic music at Bayou Bites. Featuring local artists and a cozy atmosphere.',
     category: 'Music',
-    location: 'The Blue Note, Baton Rouge, LA',
+    location: 'Bayou Bites, Baton Rouge, LA',
   },
   {
     id: 2,
@@ -42,18 +42,18 @@ const MAP_EVENTS: MapEventMarker[] = [
     price: 'Free',
     latitude: 30.4530,
     longitude: -91.1900,
-    dateTime: '2026-06-16T18:00:00Z',
+    dateTime: '2026-06-16 Time: 10am-4pm',
     title: 'The Neighborhood Pop-Up Market',
     description: 'Discover unique handmade goods and local products at The Neighborhood Pop-Up Market. Free entry for all.',
     category: 'Shopping',
-    location: 'North & PineDowntown Baton Rouge, LA',
+    location: 'Bengal Bandits, Downtown Baton Rouge, LA',
   },
   { id: 3,
     name: 'Sunday pottery club',
-    price: '25',
+    price: '$25',
     latitude: 30.4500,
     longitude: -91.1850,
-    dateTime: '2026-06-17T17:00:00Z',
+    dateTime: '2026-06-17, Time: 1pm-3pm',
     title: 'Downtown Art Walk',
     description: 'Join us for pottery making and art exploration in the heart of downtown. All skill levels welcome.',
     category: 'Art',
@@ -187,11 +187,22 @@ export default function MapScreen() {
               latitude: event.latitude,
               longitude: event.longitude,
             }}
-            title={event.name}
-            description={event.dateTime}
-            pinColor="#ff6b21"
-          />
+            >
+            <Callout>
+            <View style={{ width: 200, padding: 10 }}>
+              <Text style={{fontSize: 16, fontWeight: 'bold', marginBottom: 5, color: '#111827' }}>{event.title}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#ff6b21' }}>{event.category}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#6B7280' }}>Name: {event.name}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#6B7280' }}>{event.dateTime}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#6B7280' }}>{event.location}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#6B7280' }}>Price: {event.price}</Text>
+              <Text style={{ fontSize: 14, color: '#6B7280' }}>{event.description}</Text>
+            </View>
+            </Callout>
+            </Marker>
+
         ))}
+        
       </MapView>
 
       <View style={styles.header}>
