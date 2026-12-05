@@ -1,6 +1,6 @@
 import React, { useState } from 'react'; 
 
-import {StyleSheet, Text,  View,  TextInput,  TouchableOpacity,  ScrollView,  FlatList, Modal } from 'react-native'; 
+import {StyleSheet, Text,  View,  TextInput,  TouchableOpacity,  ScrollView, Modal } from 'react-native'; 
 import { Ionicons } from '@expo/vector-icons'; 
  
  interface EventsScreenProps {
@@ -318,8 +318,8 @@ const monthNames = [
                     <TouchableOpacity
                       key={category}
                       style={[
-                        styles.categoryOptionChip,
-                        isSelected && styles.categoryOptionChipActive,
+                        styles.categoryOption,
+                        isSelected && styles.categoryOptionActive,
                       ]}
                       onPress={() => setSelectedCategory(category)}
                     >
@@ -641,7 +641,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 20,
   },
-  categoryOptionChip: {
+  categoryOption: {
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 18,
@@ -649,7 +649,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E5E0DA',
   },
-  categoryOptionChipActive: {
+  categoryOptionActive: {
     backgroundColor: '#FF6600',
     borderColor: '#FF6600',
   },
