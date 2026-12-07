@@ -62,4 +62,25 @@ public class AuthController {
                 .body(error.getMessage());
         }
     }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(
+        @RequestBody ResetPasswordRequest request
+    ) {
+        try {
+            User user = authService.resetPassword(
+                request.getEmail(),
+                request.getNewPassword()
+            );
+
+            return ResponseEntity.ok(
+                new AuthResponse(user)
+            );
+
+        } catch (IllegalArgumentException error) {
+            return ResponseEntity
+                .badRequest()
+                .body(error.getMessage());
+        }
+    }
 }

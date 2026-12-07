@@ -1,4 +1,4 @@
-export const API_BASE_URL = "https://chatty-brooms-remain.loca.lt";
+export const API_BASE_URL = "https://team-13-qy4v.onrender.com";
 
 export interface Business {
   id: number;

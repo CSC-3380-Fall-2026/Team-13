@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://wicked-otters-tell.loca.lt";
+const API_BASE_URL = "https://team-13-qy4v.onrender.com";
 
 export interface AuthUser {
   id: number;
@@ -80,6 +80,27 @@ export async function updateProfile(
         firstName,
         lastName,
         email,
+      }),
+    }
+  );
+
+  return handleResponse(response);
+}
+
+export async function resetPassword(
+  email: string,
+  newPassword: string
+): Promise<AuthUser> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/auth/reset-password`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        newPassword,
       }),
     }
   );

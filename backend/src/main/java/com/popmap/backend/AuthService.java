@@ -59,4 +59,32 @@ public class AuthService {
 
         return user;
     }
+
+    public User resetPassword(
+        String email,
+        String newPassword
+    ) {
+        String normalizedEmail = email.trim().toLowerCase();
+
+        User user = userRepository
+            .findByEmail(normalizedEmail)
+            .orElseThrow(() ->
+                new IllegalArgumentException(
+                    "No account found with this email."
+                )
+            );
+
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new IllegalArgumentException(
+                "Password must be at least 6 characters."
+            );
+        }
+
+        String hashedPassword =
+            passwordEncoder.encode(newPassword);
+
+        user.setPassword(hashedPassword);
+
+        return userRepository.save(user);
+    }
 }

@@ -62,38 +62,38 @@ function NavButton({
   ); 
 } 
  
-export const INITIAL_EVENTS: PopUpEvent[] = [ 
-  { 
-    id: '1', 
-    day: 'FRI', 
-    date: '13', 
-    category: 'LIVE MUSIC', 
-    name: 'Acoustic night', 
-    location: 'Tiger Treats • 0.3 mi', 
-    dateTimeStr: 'Fri, Nov 13 • 6–9 PM', 
-    price: 'Free', 
-  }, 
-  { 
-    id: '2', 
-    day: 'SAT', 
-    date: '14', 
-    category: 'SHOP LOCAL', 
-    name: 'The Neighborhood Pop-Up', 
-    location: 'Bengal Bandits • 0.6 mi', 
-    dateTimeStr: 'Sat, Nov 14 • 10 AM–4 PM', 
-    price: 'Free', 
-  }, 
-  { 
-    id: '3', 
-    day: 'SUN', 
-    date: '15', 
-    category: 'WORKSHOP', 
-    name: 'Sunday pottery club', 
-    location: 'Bayou Bandits • 0.8 mi', 
-    dateTimeStr: 'Sun, Nov 15 • 11 AM–1 PM', 
-    price: '$25', 
-  }, 
-]; 
+export const INITIAL_EVENTS: PopUpEvent[] = [
+  {
+    id: '1',
+    day: 'FRI',
+    date: '13',
+    category: 'LIVE MUSIC',
+    name: 'Tiger Treats Friday Night',
+    location: 'Tiger Treats • 0.3 mi',
+    dateTimeStr: 'Fri, Nov 13 • 6–9 PM',
+    price: 'Free',
+  },
+  {
+    id: '2',
+    day: 'SAT',
+    date: '14',
+    category: 'SHOP LOCAL',
+    name: 'Bengal Market Pop-Up',
+    location: 'Bengal Bandits • 0.6 mi',
+    dateTimeStr: 'Sat, Nov 14 • 10 AM–4 PM',
+    price: 'Free',
+  },
+  {
+    id: '3',
+    day: 'SUN',
+    date: '15',
+    category: 'WORKSHOP',
+    name: 'Sunday Styling Workshop',
+    location: 'Tiger Tapers and Styling • 0.8 mi',
+    dateTimeStr: 'Sun, Nov 15 • 11 AM–1 PM',
+    price: '$25',
+  },
+];
  
 export default function EventsScreen({onNavigate, favorites=[], onToggleFavorite,}: EventsScreenProps): React.JSX.Element { 
 
