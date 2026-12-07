@@ -20,6 +20,7 @@ import SubmitBusinessScreen from "./src/screens/SubmitBusinessScreen";
 import EventsScreen from "./src/screens/EventsScreen";
 import EditProfileScreen from "./src/screens/EditProfileScreen";
 import { ReviewsScreen } from "./src/ReviewsScreen";
+import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
 
 import type { Business } from "./src/api";
 import type { AuthUser } from "./src/services/authApi";
@@ -165,6 +166,14 @@ function handleAddBusiness(newBusiness: any) {
       />
     );
   }
+
+  if (currentScreen === "forgotPassword") {
+  return (
+    <ForgotPasswordScreen
+      onNavigate={setCurrentScreen}
+    />
+  );
+}
 
   if (currentScreen === "signup") {
     return (

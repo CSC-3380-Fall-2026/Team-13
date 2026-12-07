@@ -43,10 +43,13 @@ export function loginUser(
   email: string,
   password: string
 ): Promise<AuthUser> {
-  return sendAuthRequest("login", {
-    email,
-    password,
-  });
+  return sendAuthRequest(
+    "login",
+    {
+      email,
+      password,
+    }
+  );
 }
 
 export function signUpUser(
@@ -55,12 +58,15 @@ export function signUpUser(
   email: string,
   password: string
 ): Promise<AuthUser> {
-  return sendAuthRequest("signup", {
-    firstName,
-    lastName,
-    email,
-    password,
-  });
+  return sendAuthRequest(
+    "signup",
+    {
+      firstName,
+      lastName,
+      email,
+      password,
+    }
+  );
 }
 
 export async function updateProfile(
@@ -80,6 +86,27 @@ export async function updateProfile(
         firstName,
         lastName,
         email,
+      }),
+    }
+  );
+
+  return handleResponse(response);
+}
+
+export async function resetPassword(
+  email: string,
+  newPassword: string
+): Promise<AuthUser> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/auth/reset-password`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        newPassword,
       }),
     }
   );
