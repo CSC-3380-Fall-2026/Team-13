@@ -281,6 +281,8 @@ function handleAddBusiness(newBusiness: any) {
     return (
       <EventsScreen
         onNavigate={setCurrentScreen}
+        favorites={favorites}
+        onToggleFavorite={toggleFavorite}
       />
     );
   }
