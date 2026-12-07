@@ -7,6 +7,7 @@ import {
   ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import {INITIAL_EVENTS} from "./EventsScreen";
 
 interface FavoritesScreenProps {
   favorites: string[];
@@ -64,6 +65,10 @@ export default function FavoritesScreen({
     favorites.includes(business.name)
   );
 
+  const favoriteEvents = INITIAL_EVENTS.filter((event) =>
+    favorites.includes(event.name)
+  );
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -79,14 +84,14 @@ export default function FavoritesScreen({
           Keep track of the local places you love.
         </Text>
 
-        {favoriteBusinesses.length === 0 && (
+        {favoriteBusinesses.length === 0 && favoriteEvents.length === 0 && (
           <View style={styles.emptyContainer}>
             <Ionicons name="heart-outline" size={48} color="#ff6b21" />
 
             <Text style={styles.emptyTitle}>No favorites yet</Text>
 
             <Text style={styles.emptyText}>
-              Tap the heart on a business to save it here.
+              Tap the heart on a business or event to save it here.
             </Text>
 
             <TouchableOpacity
@@ -148,6 +153,41 @@ export default function FavoritesScreen({
             </TouchableOpacity>
           </View>
         ))}
+
+          {favoriteEvents.length > 0 && (
+            <View style={{ marginTop: 30 }}>
+              <Text style={styles.heading}>Saved Events</Text>
+
+              {favoriteEvents.map((event) => (
+                <View style={styles.businessCard} key={event.id}>
+                  <View style={styles.cardTop}>
+                    <View style={styles.businessInfo}>
+                      <View style={styles.iconBox}>
+                        <Ionicons
+                          name="calendar-outline"
+                          size={23}
+                          color="#ff6b21"
+                        />
+                      </View>
+
+                      <View style={styles.textContainer}>
+                        <Text style={styles.eventCategoryTag}>{event.category}</Text>
+                        <Text style={styles.businessName}>{event.name}</Text>
+                        <Text style={styles.eventDetails}>
+                          {event.dateTimeStr} • {event.price}
+                        </Text>
+                      </View>
+                    </View>
+                 
+
+                  <TouchableOpacity onPress={() => onToggleFavorite(event.name)}>
+                    <Ionicons name="heart" size={24} color="#ff6b21" />
+                  </TouchableOpacity>
+                   </View>
+                </View>
+              ))}
+            </View>
+          )}
 
         <View style={styles.bottomSpace} />
       </ScrollView>
@@ -230,6 +270,24 @@ const styles = StyleSheet.create({
     marginTop: 5,
     marginBottom: 24,
   },
+  sectionLabel: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#171717",
+    marginTop: 30,
+    marginBottom: 12,
+  },
+  eventCategoryTag: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#ff6b21",
+    marginBottom: 4,
+  },
+  eventDetails: {
+    marginTop: 3,
+    fontSize: 13,
+    color: "#777777",
+  },
   emptyContainer: {
     marginTop: 70,
     alignItems: "center",
@@ -242,7 +300,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   emptyText: {
-    fontSize: 14,
+    fontSize: 13,
     color: "#777777",
     textAlign: "center",
     marginTop: 7,

@@ -7,9 +7,59 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import MapView, { PROVIDER_DEFAULT, Region } from 'react-native-maps';
+import MapView, { Marker, Callout, PROVIDER_DEFAULT, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
+
+interface MapEventMarker {
+  id: number;
+  name: string;
+  price: string;
+  latitude: number;
+  longitude: number;
+  title: string;
+  dateTime: string;
+  description: string;
+  category: string;
+  location: string;
+}
+const MAP_EVENTS: MapEventMarker[] = [
+  {
+    id: 1,
+    name: 'Acoustic Night',
+    price: '$10',
+    latitude: 30.4515,
+    longitude: -91.1871,
+    dateTime: '2026-06-15, Time: 6pm-9pm',
+    title: 'Acoustic Night at Bayou Bites',
+    description: 'Enjoy a night of live acoustic music at Bayou Bites. Featuring local artists and a cozy atmosphere.',
+    category: 'Music',
+    location: 'Bayou Bites, Baton Rouge, LA',
+  },
+  {
+    id: 2,
+    name: 'The Neighborhood Pop-Up',
+    price: 'Free',
+    latitude: 30.4530,
+    longitude: -91.1900,
+    dateTime: '2026-06-16 Time: 10am-4pm',
+    title: 'The Neighborhood Pop-Up Market',
+    description: 'Discover unique handmade goods and local products at The Neighborhood Pop-Up Market. Free entry for all.',
+    category: 'Shopping',
+    location: 'Bengal Bandits, Downtown Baton Rouge, LA',
+  },
+  { id: 3,
+    name: 'Sunday pottery club',
+    price: '$25',
+    latitude: 30.4500,
+    longitude: -91.1850,
+    dateTime: '2026-06-17, Time: 1pm-3pm',
+    title: 'Downtown Art Walk',
+    description: 'Join us for pottery making and art exploration in the heart of downtown. All skill levels welcome.',
+    category: 'Art',
+    location: 'Downtown Baton Rouge, LA',
+  },
+];
 
 const BATON_ROUGE: Region = {
   latitude: 30.4515,
@@ -59,7 +109,7 @@ export default function MapScreen() {
         };
 
         setRegion(userRegion);
-        mapRef.current?.animateToRegion(userRegion, 700);
+        //mapRef.current?.animateToRegion(userRegion, 700);
       } catch (error) {
         if (active) {
           setLocationMessage(
@@ -129,12 +179,36 @@ export default function MapScreen() {
         pitchEnabled
         showsBuildings
         onMapReady={() => console.log('Map ready')}
-      />
+        >
+        {MAP_EVENTS.map((event) => (
+          <Marker
+            key={event.id}
+            coordinate={{
+              latitude: event.latitude,
+              longitude: event.longitude,
+            }}
+            >
+            <Callout>
+            <View style={{ width: 200, padding: 10 }}>
+              <Text style={{fontSize: 16, fontWeight: 'bold', marginBottom: 5, color: '#111827' }}>{event.title}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#ff6b21' }}>{event.category}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#6B7280' }}>Name: {event.name}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#6B7280' }}>{event.dateTime}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#6B7280' }}>{event.location}</Text>
+              <Text style={{ fontSize: 14, marginBottom: 5, color: '#6B7280' }}>Price: {event.price}</Text>
+              <Text style={{ fontSize: 14, color: '#6B7280' }}>{event.description}</Text>
+            </View>
+            </Callout>
+            </Marker>
+
+        ))}
+        
+      </MapView>
 
       <View style={styles.header}>
         <Text style={styles.title}>Explore PopMap</Text>
         <Text style={styles.subtitle}>
-          Discover businesses around you
+          Discover businesses and events around you
         </Text>
       </View>
 

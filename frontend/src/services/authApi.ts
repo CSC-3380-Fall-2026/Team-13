@@ -43,13 +43,10 @@ export function loginUser(
   email: string,
   password: string
 ): Promise<AuthUser> {
-  return sendAuthRequest(
-    "login",
-    {
-      email,
-      password,
-    }
-  );
+  return sendAuthRequest("login", {
+    email,
+    password,
+  });
 }
 
 export function signUpUser(
@@ -58,15 +55,12 @@ export function signUpUser(
   email: string,
   password: string
 ): Promise<AuthUser> {
-  return sendAuthRequest(
-    "signup",
-    {
-      firstName,
-      lastName,
-      email,
-      password,
-    }
-  );
+  return sendAuthRequest("signup", {
+    firstName,
+    lastName,
+    email,
+    password,
+  });
 }
 
 export async function updateProfile(

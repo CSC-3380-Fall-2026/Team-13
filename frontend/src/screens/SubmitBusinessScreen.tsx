@@ -78,6 +78,14 @@ export default function SubmitBusinessScreen({
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
       >
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => onNavigate("search")}
+        >
+          <Ionicons name="arrow-back" size={20} color="#151515" />
+          <Text style={styles.backButtonText}>Back</Text>
+        </TouchableOpacity>
+
         <Text style={styles.logo}>POPMAP</Text>
         <Text style={styles.heading}>Add a Business</Text>
         <Text style={styles.subtitle}>
@@ -170,8 +178,26 @@ const styles = StyleSheet.create({
     backgroundColor: "#fbf8f3",
   },
   content: {
-    paddingTop: 110,
+    paddingTop: 60,
     paddingHorizontal: 20,
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#ece8e2",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    marginBottom: 16,
+  },
+  backButtonText: {
+    color: "#151515",
+    fontSize: 14,
+    fontWeight: "700",
+    marginLeft: 6,
   },
   logo: {
     fontSize: 11,
