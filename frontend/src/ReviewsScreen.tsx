@@ -7,8 +7,10 @@ import {
   StyleSheet,
   FlatList,
   Alert,
+  TouchableOpacity,
 } from "react-native";
 import { apiRequest } from "./api";
+import { Ionicons } from "@expo/vector-icons";
 
 interface Review {
   id: number;
@@ -267,15 +269,43 @@ export const ReviewsScreen = ({
             <View style={styles.form}>
               <Text>Rate this business (1–5 stars):</Text>
 
-              <TextInput
-                style={styles.input}
-                keyboardType="numeric"
-                value={currentRating}
-                onChangeText={setCurrentRating}
-                placeholder="e.g., 5"
-                editable={!isSubmitting}
-                accessibilityLabel="Rating from 1 to 5"
-              />
+                            <Text>Rate this business:</Text>
+
+              <View style={styles.starRow}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <TouchableOpacity
+                    key={star}
+                    style={styles.starButton}
+                    disabled={isSubmitting}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Rate ${star} out of 5 stars`}
+                    accessibilityState={{
+                      selected: Number(currentRating) === star,
+                      disabled: isSubmitting,
+                    }}
+                    onPress={() => {
+                      setCurrentRating(String(star));
+                      setSubmitError("");
+                    }}
+                  >
+                    <Ionicons
+                      name={
+                        star <= Number(currentRating)
+                          ? "star"
+                          : "star-outline"
+                      }
+                      size={32}
+                      color="#ff6b21"
+                    />
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text>
+                {currentRating
+                  ? `${currentRating} out of 5 stars selected`
+                  : "Tap a star to choose your rating."}
+              </Text>
 
               <Text>Tell us about your experience:</Text>
 
@@ -329,9 +359,25 @@ export const ReviewsScreen = ({
             }
                         renderItem={({ item }) => (
               <View style={styles.reviewItem}>
-                <Text style={styles.reviewStars}>
-                  {item.rating} Stars
-                </Text>
+                                <View
+                  style={styles.starRow}
+                  accessible
+                  accessibilityLabel={`${item.rating} out of 5 stars`}
+                >
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Ionicons
+                      key={star}
+                      name={
+                        star <= item.rating ? "star" : "star-outline"
+                      }
+                      size={20}
+                      color="#ff6b21"
+                      style={{ marginRight: 4 }}
+                    />
+                  ))}
+
+                  <Text>{item.rating}/5</Text>
+                </View>
 
                 <Text>{item.text}</Text>
 
@@ -410,5 +456,16 @@ const styles = StyleSheet.create({
   error: {
     color: "#b00020",
     marginBottom: 12,
+  },
+    starRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: 8,
+  },
+  starButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
