@@ -25,6 +25,7 @@ interface MapEventMarker {
   category: string;
   location: string;
 }
+const DISTANCE_DECIMAL_PLACES = 2;
 const MAP_EVENTS: MapEventMarker[] = [
   {
     id: 1,
@@ -124,7 +125,7 @@ export default function MapScreen() {
         };
 
         setRegion(userRegion);
-        //mapRef.current?.animateToRegion(userRegion, 700);
+        
       } catch (error) {
         if (active) {
           setLocationMessage(
@@ -254,7 +255,7 @@ export default function MapScreen() {
         rotateEnabled
         pitchEnabled
         showsBuildings
-        onMapReady={() => console.log('Map ready')}
+
         >
       {MAP_EVENTS.map((event) => (
   <Marker
@@ -362,7 +363,7 @@ export default function MapScreen() {
 
             <Text style={styles.travelDistance}>
               {travelDetails?.driving
-                ? `${travelDetails.driving.distanceMiles.toFixed(2)} miles`
+                ? `${travelDetails.driving.distanceMiles.toFixed(DISTANCE_DECIMAL_PLACES)} miles`
                 : 'No route found'}
             </Text>
           </View>
@@ -386,21 +387,23 @@ export default function MapScreen() {
 
             <Text style={styles.travelDistance}>
               {travelDetails?.walking
-                ? `${travelDetails.walking.distanceMiles.toFixed(1)} miles`
+                ? `${travelDetails.walking.distanceMiles.toFixed(DISTANCE_DECIMAL_PLACES)} miles`
                 : 'No route found'}
             </Text>
           </View>
         </View>
       )}
 
+      <Text style={styles.routingAttribution}>
+        Routing by Valhalla. Map data © OpenStreetMap contributors.
+        Your location is shared with the routing service to
+        calculate estimated travel times and distances.
+      </Text>
+
       <View style={styles.separator} />
 
       <Text style={styles.sectionTitle}>
         About this event
-      </Text>
-
-      <Text style={styles.eventDescription}>
-        {selectedEvent.description}
       </Text>
     </ScrollView>
   </View>
@@ -551,11 +554,7 @@ eventTitle: {
   color: '#111827',
   marginBottom: 4,
 },
-eventName: {
-  fontSize: 15,
-  color: '#6B7280',
-  marginBottom: 16,
-},
+
 infoRow: {
   flexDirection: 'row',
   alignItems: 'center',
@@ -628,5 +627,11 @@ eventDescription: {
   fontSize: 14,
   lineHeight: 22,
   color: '#6B7280',
+},
+routingAttribution: {
+  fontSize: 11,
+  color: '#6B7280',
+  marginTop: 10,
+  lineHeight: 16,
 },
 });
