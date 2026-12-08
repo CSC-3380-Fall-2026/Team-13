@@ -20,7 +20,9 @@ public class AuthService {
         String email,
         String password
     ) {
-        String normalizedEmail = email.trim().toLowerCase();
+        String normalizedEmail = email
+            .trim()
+            .toLowerCase();
 
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalArgumentException(
@@ -28,20 +30,25 @@ public class AuthService {
             );
         }
 
-        String hashedPassword = passwordEncoder.encode(password);
+        User user = new User();
 
-        User user = new User(
-            firstName.trim(),
-            lastName.trim(),
-            normalizedEmail,
-            hashedPassword
+        user.setFirstName(firstName.trim());
+        user.setLastName(lastName.trim());
+        user.setEmail(normalizedEmail);
+        user.setPassword(
+            passwordEncoder.encode(password)
         );
 
         return userRepository.save(user);
     }
 
-    public User login(String email, String password) {
-        String normalizedEmail = email.trim().toLowerCase();
+    public User login(
+        String email,
+        String password
+    ) {
+        String normalizedEmail = email
+            .trim()
+            .toLowerCase();
 
         User user = userRepository
             .findByEmail(normalizedEmail)
@@ -51,7 +58,12 @@ public class AuthService {
                 )
             );
 
-        if (!passwordEncoder.matches(password, user.getPassword())) {
+        if (
+            !passwordEncoder.matches(
+                password,
+                user.getPassword()
+            )
+        ) {
             throw new IllegalArgumentException(
                 "Invalid email or password."
             );
@@ -64,7 +76,9 @@ public class AuthService {
         String email,
         String newPassword
     ) {
-        String normalizedEmail = email.trim().toLowerCase();
+        String normalizedEmail = email
+            .trim()
+            .toLowerCase();
 
         User user = userRepository
             .findByEmail(normalizedEmail)
@@ -74,16 +88,44 @@ public class AuthService {
                 )
             );
 
-        if (newPassword == null || newPassword.length() < 6) {
-            throw new IllegalArgumentException(
-                "Password must be at least 6 characters."
+        user.setPassword(
+            passwordEncoder.encode(newPassword)
+        );
+
+        return userRepository.save(user);
+    }
+
+    public User updateProfile(
+        Long userId,
+        String firstName,
+        String lastName,
+        String email
+    ) {
+        User user = userRepository
+            .findById(userId)
+            .orElseThrow(() ->
+                new IllegalArgumentException(
+                    "User not found."
+                )
             );
-        }
 
-        String hashedPassword =
-            passwordEncoder.encode(newPassword);
+        String normalizedEmail = email
+            .trim()
+            .toLowerCase();
 
-        user.setPassword(hashedPassword);
+        userRepository
+            .findByEmail(normalizedEmail)
+            .ifPresent(existingUser -> {
+                if (!existingUser.getId().equals(userId)) {
+                    throw new IllegalArgumentException(
+                        "An account with this email already exists."
+                    );
+                }
+            });
+
+        user.setFirstName(firstName.trim());
+        user.setLastName(lastName.trim());
+        user.setEmail(normalizedEmail);
 
         return userRepository.save(user);
     }
