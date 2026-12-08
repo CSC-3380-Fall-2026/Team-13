@@ -17,7 +17,7 @@ interface SearchScreenProps {
   onNavigate: (screen: string) => void;
   favorites: string[];
   onToggleFavorite: (businessName: string) => void;
-  submittedBusinesses?: any[];
+  submittedBusinesses?: ApiBusiness[];
 }
 
 interface Business extends ApiBusiness {
@@ -31,7 +31,7 @@ export default function SearchScreen({
   onNavigate,
   favorites,
   onToggleFavorite,
-  submittedBusinesses,
+  submittedBusinesses = [],
 }: SearchScreenProps) {
   const [searchText, setSearchText] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("All");
@@ -131,11 +131,21 @@ export default function SearchScreen({
     return () => {
       active = false;
     };
-  }, [reloadKey, submittedBusinesses]);
+  }, [reloadKey]);
 
   const filters = ["All", "Food", "Shopping", "Services", "Top Rated"];
 
-  const filteredBusinesses = allBusinesses.filter((business) => {
+  const combinedBusinesses: Business[] = [
+    ...submittedBusinesses.map((business) => ({
+      ...business,
+      rating: null,
+      reviews: 0,
+      ratingError: false,
+    })),
+    ...allBusinesses,
+  ];
+
+  const filteredBusinesses = combinedBusinesses.filter((business) => {
     const matchesSearch = business.name
       .toLowerCase()
       .includes(searchText.toLowerCase());
@@ -229,11 +239,11 @@ export default function SearchScreen({
               </TouchableOpacity>
             </View>
           )}
-          {filteredBusinesses.map((business, index) => {
-            const isFavorite = favorites.includes(business.name);
+          {filteredBusinesses.map((business) => {
+            const isFavorite = favorites.includes(`business:${business.id}`);
 
             return (
-              <View style={styles.businessCard} key={`${business.name}-${index}`}>
+              <View style={styles.businessCard} key={business.id}>
                 <View style={styles.cardTop}>
                   <View style={styles.businessInfo}>
                     <View style={styles.iconBox}>
@@ -270,7 +280,7 @@ export default function SearchScreen({
                     </View>
                   </View>
 
-                  <TouchableOpacity onPress={() => onToggleFavorite(business.name)}>
+                  <TouchableOpacity onPress={() => onToggleFavorite(`business:${business.id}`)}>
                     <Ionicons
                       name={isFavorite ? "heart" : "heart-outline"}
                       size={24}

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -8,62 +8,65 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import {INITIAL_EVENTS} from "./EventsScreen";
+import { apiRequest } from "../api";
+import type { Business } from "../api";
 
 interface FavoritesScreenProps {
   favorites: string[];
   onToggleFavorite: (businessName: string) => void;
-  onViewBusiness: (businessName: string) => void;
+  onViewBusiness: (business: Business) => void;
   onNavigate: (screen: string) => void;
+  submittedBusinesses: Business[];
 }
 
-interface Business {
-  name: string;
-  category: string;
-  distance: string;
-  rating: number;
-  reviews: number;
-}
+
 
 export default function FavoritesScreen({
   favorites,
   onToggleFavorite,
   onViewBusiness,
   onNavigate,
+  submittedBusinesses = [],
 }: FavoritesScreenProps) {
-  const businesses: Business[] = [
-    {
-      name: "Tiger Treats",
-      category: "Food",
-      distance: "0.3 mi",
-      rating: 4.9,
-      reviews: 128,
-    },
-    {
-      name: "Bengal Bandits",
-      category: "Shopping",
-      distance: "0.6 mi",
-      rating: 4.8,
-      reviews: 94,
-    },
-    {
-      name: "Tiger Tapers and Styling",
-      category: "Services",
-      distance: "0.8 mi",
-      rating: 4.7,
-      reviews: 76,
-    },
-    {
-      name: "Bayou Bites",
-      category: "Food",
-      distance: "1.1 mi",
-      rating: 4.9,
-      reviews: 203,
-    },
-  ];
+ const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [loadError, setLoadError] = useState("");
 
-  const favoriteBusinesses = businesses.filter((business) =>
-    favorites.includes(business.name)
-  );
+useEffect(() => {
+  let active = true;
+
+  async function loadBusinesses() {
+    try {
+      const data = await apiRequest<Business[]>("/businesses");
+
+      if (!Array.isArray(data)) {
+        throw new Error("Invalid business list.");
+      }
+
+      if (active) {
+        setBusinesses(data);
+      }
+    } catch {
+      if (active) {
+        setLoadError("Could not load businesses.");
+      }
+    }
+  }
+
+  void loadBusinesses();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
+  const combinedBusinesses = [
+  ...submittedBusinesses,
+  ...businesses,
+];
+
+const favoriteBusinesses = combinedBusinesses.filter((business) =>
+  favorites.includes(`business:${business.id}`)
+);
 
   const favoriteEvents = INITIAL_EVENTS.filter((event) =>
     favorites.includes(event.name)
@@ -83,6 +86,9 @@ export default function FavoritesScreen({
         <Text style={styles.subtitle}>
           Keep track of the local places you love.
         </Text>
+        {!!loadError && (
+        <Text accessibilityRole="alert">{loadError}</Text>
+        )}
 
         {favoriteBusinesses.length === 0 && favoriteEvents.length === 0 && (
           <View style={styles.emptyContainer}>
@@ -104,7 +110,7 @@ export default function FavoritesScreen({
         )}
 
         {favoriteBusinesses.map((business) => (
-          <View style={styles.businessCard} key={business.name}>
+          <View style={styles.businessCard} key={business.id}>
             <View style={styles.cardTop}>
               <View style={styles.businessInfo}>
                 <View style={styles.iconBox}>
@@ -125,27 +131,21 @@ export default function FavoritesScreen({
                   <Text style={styles.businessName}>{business.name}</Text>
 
                   <Text style={styles.businessDetails}>
-                    {business.category} • {business.distance}
+                    {business.category || "Uncategorized"} • {business.location}
                   </Text>
 
-                  <View style={styles.ratingRow}>
-                    <Ionicons name="star" size={15} color="#ff6b21" />
 
-                    <Text style={styles.rating}>
-                      {business.rating} ({business.reviews})
-                    </Text>
-                  </View>
                 </View>
               </View>
 
-              <TouchableOpacity onPress={() => onToggleFavorite(business.name)}>
+              <TouchableOpacity onPress={() => onToggleFavorite(`business:${business.id}`)}>
                 <Ionicons name="heart" size={24} color="#ff6b21" />
               </TouchableOpacity>
             </View>
 
             <TouchableOpacity
               style={styles.viewButton}
-              onPress={() => onViewBusiness(business.name)}
+              onPress={() => onViewBusiness(business)}
             >
               <Text style={styles.viewButtonText}>View Business</Text>
 
@@ -178,7 +178,7 @@ export default function FavoritesScreen({
                         </Text>
                       </View>
                     </View>
-                 
+
 
                   <TouchableOpacity onPress={() => onToggleFavorite(event.name)}>
                     <Ionicons name="heart" size={24} color="#ff6b21" />

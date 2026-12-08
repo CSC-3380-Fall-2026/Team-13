@@ -34,10 +34,14 @@ export default function App() {
   const [favorites, setFavorites] =
     useState<string[]>([]);
 
-  const [submittedBusinesses, setSubmittedBusinesses] = useState<any[]>([]);
+  const [submittedBusinesses, setSubmittedBusinesses] =
+  useState<Business[]>([]);
 
-function handleAddBusiness(newBusiness: any) {
-  setSubmittedBusinesses((prev) => [newBusiness, ...prev]);
+  function handleAddBusiness(newBusiness: Business) {
+  setSubmittedBusinesses((previous) => [
+    newBusiness,
+    ...previous,
+  ]);
 }
 
   const [currentUser, setCurrentUser] =
@@ -131,21 +135,12 @@ function handleAddBusiness(newBusiness: any) {
     }
   }
 
-  function toggleFavorite(
-    businessName: string
-  ) {
-    if (favorites.includes(businessName)) {
-      setFavorites(
-        favorites.filter(
-          (name) => name !== businessName
-        )
-      );
-    } else {
-      setFavorites([
-        ...favorites,
-        businessName,
-      ]);
-    }
+  function toggleFavorite(favoriteKey: string) {
+  setFavorites((previous) =>
+    previous.includes(favoriteKey)
+      ? previous.filter((key) => key !== favoriteKey)
+      : [...previous, favoriteKey]
+    );
   }
 
   if (currentScreen === "welcome") {
@@ -236,6 +231,10 @@ function handleAddBusiness(newBusiness: any) {
     return (
       <BusinessDetailsScreen
         business={selectedBusiness}
+        isFavorite={favorites.includes(`business:${selectedBusiness.id}`)}
+        onToggleFavorite={() =>
+           toggleFavorite(`business:${selectedBusiness.id}`)
+        }
         onBack={() =>
           setCurrentScreen("search")
         }
@@ -286,6 +285,7 @@ function handleAddBusiness(newBusiness: any) {
         onToggleFavorite={toggleFavorite}
         onViewBusiness={openBusiness}
         onNavigate={setCurrentScreen}
+        submittedBusinesses={submittedBusinesses}
       />
     );
   }

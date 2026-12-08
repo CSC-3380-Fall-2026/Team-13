@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -12,14 +12,18 @@ interface BusinessDetailsProps {
   business: Business;
   onBack: () => void;
   onViewReviews: () => void;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
 }
 
 export default function BusinessDetailsScreen({
   business,
   onBack,
   onViewReviews,
+  isFavorite,
+  onToggleFavorite,
 }: BusinessDetailsProps) {
-  const [isFavorite, setIsFavorite] = useState(false);
+
 
   return (
     <ScrollView
@@ -44,7 +48,6 @@ export default function BusinessDetailsScreen({
 
         <TouchableOpacity
           style={styles.favoriteButton}
-          onPress={() => setIsFavorite((previous) => !previous)}
           accessibilityRole="button"
           accessibilityLabel={
             isFavorite ? "Remove from favorites" : "Add to favorites"
