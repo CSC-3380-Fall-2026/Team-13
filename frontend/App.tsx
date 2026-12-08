@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View,
   TouchableOpacity,
@@ -7,7 +7,6 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import SearchScreen from "./src/screens/SearchScreen";
 import BusinessDetailsScreen from "./src/screens/BusinessDetailsScreen";
@@ -21,7 +20,7 @@ import EventsScreen from "./src/screens/EventsScreen";
 import EditProfileScreen from "./src/screens/EditProfileScreen";
 import { ReviewsScreen } from "./src/ReviewsScreen";
 import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
-
+import { apiRequest } from "./src/api";
 import type { Business } from "./src/api";
 import type { AuthUser } from "./src/services/authApi";
 
@@ -103,29 +102,33 @@ function handleAddBusiness(newBusiness: any) {
     setCurrentScreen("login");
   }
 
-  function openBusiness(
-    selection: Business | string
-  ) {
-    let business: Business | undefined;
+    async function openBusiness(selection: Business | string) {
+    try {
+      let business: Business;
 
-    if (typeof selection === "string") {
-      business = [...submittedBusinesses, ...localBusinesses].find(
-        (item) => item.name === selection
-      );
-    } else {
-      business = selection;
-    }
+      if (typeof selection === "string") {
+        const businesses = await apiRequest<Business[]>("/businesses");
+        const matches = businesses.filter(
+          (item) => item.name === selection
+        );
 
-    if (!business) {
+        if (matches.length !== 1) {
+          throw new Error("Please open this business from Search.");
+        }
+
+        business = matches[0];
+      } else {
+        business = selection;
+      }
+
+      setSelectedBusiness(business);
+      setCurrentScreen("details");
+    } catch (error) {
       Alert.alert(
         "Could not open business",
-        "Business details could not be found."
+        error instanceof Error ? error.message : "Please try again."
       );
-      return;
     }
-
-    setSelectedBusiness(business);
-    setCurrentScreen("details");
   }
 
   function toggleFavorite(
@@ -269,6 +272,7 @@ function handleAddBusiness(newBusiness: any) {
         </View>
 
         <ReviewsScreen
+          key={selectedBusiness.id}
           businessId={selectedBusiness.id}
         />
       </View>

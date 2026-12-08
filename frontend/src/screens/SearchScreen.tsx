@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -9,21 +9,21 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import EventsScreen from "./EventsScreen";
+import { apiRequest } from "../api";
+import type { Business as ApiBusiness } from "../api";
 
 interface SearchScreenProps {
-  onViewBusiness: (businessName: string) => void;
+  onViewBusiness: (business: ApiBusiness) => void;
   onNavigate: (screen: string) => void;
   favorites: string[];
   onToggleFavorite: (businessName: string) => void;
   submittedBusinesses?: any[];
 }
 
-interface Business {
-  name: string;
-  category: string;
-  distance: string;
-  rating: number;
-  reviews: number;
+interface Business extends ApiBusiness {
+  rating: number | null;
+  reviews: number | null;
+  ratingError: boolean;
 }
 
 export default function SearchScreen({
@@ -31,33 +31,107 @@ export default function SearchScreen({
   onNavigate,
   favorites,
   onToggleFavorite,
-  submittedBusinesses = [],
+  submittedBusinesses,
 }: SearchScreenProps) {
   const [searchText, setSearchText] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("All");
   const [activeTab, setActiveTab] = useState("Search");
 
-  const businesses: Business[] = [
-    { name: "Tiger Treats", category: "Food", distance: "0.3 mi", rating: 4.9, reviews: 128 },
-    { name: "Bengal Bandits", category: "Shopping", distance: "0.6 mi", rating: 4.8, reviews: 94 },
-    { name: "Tiger Tapers and Styling", category: "Services", distance: "0.8 mi", rating: 4.7, reviews: 76 },
-    { name: "Bayou Bites", category: "Food", distance: "1.1 mi", rating: 4.9, reviews: 203 },
-  ];
+    const [allBusinesses, setAllBusinesses] = useState<Business[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const formattedSubmittedBusinesses: Business[] = submittedBusinesses.map(
-    (item) => ({
-      name: item.name,
-      category: item.category || "Local Business",
-      distance: item.distance || "New",
-      rating: item.rating ?? 5.0,
-      reviews: item.reviews ?? 0,
-    })
-  );
+  useEffect(() => {
+    let active = true;
 
-  const allBusinesses: Business[] = [
-    ...formattedSubmittedBusinesses,
-    ...businesses,
-  ];
+    async function loadBusinesses() {
+      setIsLoading(true);
+      setLoadError("");
+      setAllBusinesses([]);
+
+      try {
+        const businesses = await apiRequest<ApiBusiness[]>("/businesses");
+
+        if (!Array.isArray(businesses)) {
+          throw new Error("The server returned an invalid business list.");
+        }
+
+        if (!active) return;
+
+        setAllBusinesses(
+          businesses.map((business) => ({
+            ...business,
+            rating: null,
+            reviews: null,
+            ratingError: false,
+          }))
+        );
+
+        const ratedBusinesses = await Promise.all(
+          businesses.map(async (business): Promise<Business> => {
+            try {
+              const reviews = await apiRequest<{ rating: number }[]>(
+                `/businesses/${business.id}/reviews`
+              );
+
+              if (
+                !Array.isArray(reviews) ||
+                reviews.some(
+                  (review) =>
+                    !Number.isInteger(review.rating) ||
+                    review.rating < 1 ||
+                    review.rating > 5
+                )
+              ) {
+                throw new Error("Invalid review ratings.");
+              }
+
+              const average =
+                reviews.length > 0
+                  ? reviews.reduce(
+                      (total, review) => total + review.rating,
+                      0
+                    ) / reviews.length
+                  : null;
+
+              return {
+                ...business,
+                rating: average,
+                reviews: reviews.length,
+                ratingError: false,
+              };
+            } catch {
+              return {
+                ...business,
+                rating: null,
+                reviews: null,
+                ratingError: true,
+              };
+            }
+          })
+        );
+
+        if (active) setAllBusinesses(ratedBusinesses);
+      } catch (error) {
+        if (active) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Could not load businesses."
+          );
+        }
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+
+    void loadBusinesses();
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey, submittedBusinesses]);
 
   const filters = ["All", "Food", "Shopping", "Services", "Top Rated"];
 
@@ -71,12 +145,14 @@ export default function SearchScreen({
     if (selectedFilter === "Food") matchesFilter = business.category === "Food";
     if (selectedFilter === "Shopping") matchesFilter = business.category === "Shopping";
     if (selectedFilter === "Services") matchesFilter = business.category === "Services";
-    if (selectedFilter === "Top Rated") matchesFilter = business.rating >= 4.8;
-
+    if (selectedFilter === "Top Rated") {
+      matchesFilter =
+        business.rating !== null && business.rating >= 4.8;
+    }
     return matchesSearch && matchesFilter;
   });
 
-  function getBusinessIcon(category: string) {
+  function getBusinessIcon(category: string | null) {
     if (category === "Food") return "restaurant-outline";
     if (category === "Shopping") return "bag-outline";
     return "sparkles-outline";
@@ -85,7 +161,11 @@ export default function SearchScreen({
   return (
     <View style={styles.screen}>
       {activeTab === "Events" ? (
-        <EventsScreen onNavigate={onNavigate} />
+      <EventsScreen
+        onNavigate={onNavigate}
+        favorites={favorites}
+        onToggleFavorite={onToggleFavorite}
+      />
       ) : (
         <ScrollView
           style={styles.scrollView}
@@ -134,7 +214,21 @@ export default function SearchScreen({
           </ScrollView>
 
           <Text style={styles.sectionTitle}>Nearby places</Text>
+          {isLoading && <Text>Loading businesses and ratings...</Text>}
 
+          {!!loadError && (
+            <View>
+              <Text accessibilityRole="alert">{loadError}</Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => setReloadKey((value) => value + 1)}
+              >
+                <Text style={{ color: "#ff6b21", paddingVertical: 12 }}>
+                  Retry
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
           {filteredBusinesses.map((business, index) => {
             const isFavorite = favorites.includes(business.name);
 
@@ -154,13 +248,23 @@ export default function SearchScreen({
                       <Text style={styles.businessName}>{business.name}</Text>
 
                       <Text style={styles.businessDetails}>
-                        {business.category} • {business.distance}
+                        {business.category || "Uncategorized"} · {business.location}
                       </Text>
 
                       <View style={styles.ratingRow}>
-                        <Ionicons name="star" size={15} color="#ff6b21" />
+                        <Ionicons
+                          name={business.rating === null ? "star-outline" : "star"}
+                          size={15}
+                          color="#ff6b21"
+                        />
                         <Text style={styles.rating}>
-                          {business.rating} ({business.reviews})
+                          {business.ratingError
+  ? "Rating unavailable"
+  : business.reviews === null
+    ? "Loading rating..."
+    : business.reviews === 0
+      ? "No reviews yet"
+      : `${business.rating?.toFixed(1)} / 5 (${business.reviews})`}
                         </Text>
                       </View>
                     </View>
@@ -177,7 +281,7 @@ export default function SearchScreen({
 
                 <TouchableOpacity
                   style={styles.viewButton}
-                  onPress={() => onViewBusiness(business.name)}
+                  onPress={() => onViewBusiness(business)}
                 >
                   <Text style={styles.viewButtonText}>View Business</Text>
                   <Ionicons name="arrow-forward" size={16} color="#ffffff" />
@@ -186,7 +290,7 @@ export default function SearchScreen({
             );
           })}
 
-          {filteredBusinesses.length === 0 && (
+          {!isLoading && !loadError && filteredBusinesses.length === 0 && (
             <Text style={styles.noResults}>No businesses found.</Text>
           )}
 
