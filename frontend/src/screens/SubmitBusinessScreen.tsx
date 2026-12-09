@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -17,6 +17,8 @@ import { Ionicons } from "@expo/vector-icons";
 export default function SubmitBusinessScreen({
   onNavigate,
   onAddBusiness,
+  editingBusiness,
+  onUpdateBusiness,
 }: any) {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
@@ -24,6 +26,30 @@ export default function SubmitBusinessScreen({
   const [location, setLocation] = useState("");
   const [hours, setHours] = useState("");
   const [products, setProducts] = useState("");
+
+  const isEditing = !!editingBusiness;
+
+  useEffect(() => {
+    if (editingBusiness) {
+      setName(editingBusiness.name || "");
+      setCategory(editingBusiness.category || "");
+      setDescription(editingBusiness.description || "");
+      setLocation(
+        editingBusiness.location ||
+          editingBusiness.address ||
+          ""
+      );
+      setHours(editingBusiness.hours || "");
+      setProducts(editingBusiness.products || "");
+    } else {
+      setName("");
+      setCategory("");
+      setDescription("");
+      setLocation("");
+      setHours("");
+      setProducts("");
+    }
+  }, [editingBusiness]);
 
   const handleSubmit = () => {
     if (!name.trim() || !location.trim()) {
@@ -34,8 +60,8 @@ export default function SubmitBusinessScreen({
       return;
     }
 
-    const newBusiness = {
-      id: Date.now(),
+    const businessData = {
+      id: editingBusiness?.id ?? Date.now(),
       name: name.trim(),
       category: category.trim() || "Local Business",
       description: description.trim(),
@@ -43,28 +69,51 @@ export default function SubmitBusinessScreen({
       address: location.trim(),
       hours: hours.trim() || "Hours not listed",
       products: products.trim(),
-      rating: 5.0,
+      rating: editingBusiness?.rating ?? 5.0,
     };
 
-    if (onAddBusiness) {
-      onAddBusiness(newBusiness);
+    if (isEditing) {
+      if (onUpdateBusiness) {
+        onUpdateBusiness(businessData);
+      }
+
+      Alert.alert(
+        "Success",
+        "Business updated successfully!",
+        [
+          {
+            text: "OK",
+            onPress: () => {
+              onNavigate("search");
+            },
+          },
+        ]
+      );
+    } else {
+      if (onAddBusiness) {
+        onAddBusiness(businessData);
+      }
+
+      Alert.alert(
+        "Success",
+        "Business submitted successfully!",
+        [
+          {
+            text: "OK",
+            onPress: () => {
+              setName("");
+              setCategory("");
+              setDescription("");
+              setLocation("");
+              setHours("");
+              setProducts("");
+
+              onNavigate("search");
+            },
+          },
+        ]
+      );
     }
-
-    Alert.alert("Success", "Business submitted successfully!", [
-      {
-        text: "OK",
-        onPress: () => {
-          setName("");
-          setCategory("");
-          setDescription("");
-          setLocation("");
-          setHours("");
-          setProducts("");
-
-          onNavigate("search");
-        },
-      },
-    ]);
   };
 
   return (
@@ -82,14 +131,24 @@ export default function SubmitBusinessScreen({
           style={styles.backButton}
           onPress={() => onNavigate("search")}
         >
-          <Ionicons name="arrow-back" size={20} color="#151515" />
+          <Ionicons
+            name="arrow-back"
+            size={20}
+            color="#151515"
+          />
           <Text style={styles.backButtonText}>Back</Text>
         </TouchableOpacity>
 
         <Text style={styles.logo}>POPMAP</Text>
-        <Text style={styles.heading}>Add a Business</Text>
+
+        <Text style={styles.heading}>
+          {isEditing ? "Edit Business" : "Add a Business"}
+        </Text>
+
         <Text style={styles.subtitle}>
-          Help us discover new local favorites.
+          {isEditing
+            ? "Update your business information."
+            : "Help us discover new local favorites."}
         </Text>
 
         <View style={styles.formContainer}>
@@ -111,7 +170,9 @@ export default function SubmitBusinessScreen({
             placeholderTextColor="#999"
           />
 
-          <Text style={styles.label}>Location / Address *</Text>
+          <Text style={styles.label}>
+            Location / Address *
+          </Text>
           <TextInput
             style={styles.input}
             value={location}
@@ -142,7 +203,9 @@ export default function SubmitBusinessScreen({
             onSubmitEditing={() => Keyboard.dismiss()}
           />
 
-          <Text style={styles.label}>Products / Services</Text>
+          <Text style={styles.label}>
+            Products / Services
+          </Text>
           <TextInput
             style={[styles.input, styles.textArea]}
             value={products}
@@ -156,10 +219,20 @@ export default function SubmitBusinessScreen({
           />
         </View>
 
-        <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-          <Text style={styles.submitButtonText}>Submit Business</Text>
+        <TouchableOpacity
+          style={styles.submitButton}
+          onPress={handleSubmit}
+        >
+          <Text style={styles.submitButtonText}>
+            {isEditing ? "Save Changes" : "Submit Business"}
+          </Text>
+
           <Ionicons
-            name="checkmark-circle"
+            name={
+              isEditing
+                ? "save-outline"
+                : "checkmark-circle"
+            }
             size={18}
             color="#ffffff"
             style={{ marginLeft: 8 }}
@@ -177,10 +250,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fbf8f3",
   },
+
   content: {
     paddingTop: 60,
     paddingHorizontal: 20,
   },
+
   backButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -193,12 +268,14 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginBottom: 16,
   },
+
   backButtonText: {
     color: "#151515",
     fontSize: 14,
     fontWeight: "700",
     marginLeft: 6,
   },
+
   logo: {
     fontSize: 11,
     fontWeight: "800",
@@ -206,18 +283,21 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginBottom: 5,
   },
+
   heading: {
     fontSize: 28,
     fontWeight: "800",
     color: "#151515",
     lineHeight: 32,
   },
+
   subtitle: {
     fontSize: 14,
     color: "#777777",
     marginTop: 5,
     marginBottom: 24,
   },
+
   formContainer: {
     backgroundColor: "white",
     borderRadius: 17,
@@ -233,6 +313,7 @@ const styles = StyleSheet.create({
     },
     elevation: 2,
   },
+
   label: {
     fontSize: 13,
     fontWeight: "700",
@@ -240,6 +321,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     marginTop: 12,
   },
+
   input: {
     backgroundColor: "#fbf8f3",
     borderWidth: 1,
@@ -250,11 +332,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: "#222",
   },
+
   textArea: {
     height: 90,
     textAlignVertical: "top",
     paddingTop: 12,
   },
+
   submitButton: {
     flexDirection: "row",
     backgroundColor: "#151515",
@@ -264,11 +348,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+
   submitButtonText: {
     color: "#ffffff",
     fontSize: 15,
     fontWeight: "700",
   },
+
   bottomSpace: {
     height: 60,
   },
