@@ -45,51 +45,120 @@ export default function App() {
   const [currentUser, setCurrentUser] =
     useState<AuthUser | null>(null);
 
-  function handleAddBusiness(newBusiness: Business) {
-    setSubmittedBusinesses((previous) => [
-      newBusiness,
-      ...previous,
-    ]);
-  }
+  async function handleAddBusiness(
+  newBusiness: Business
+) {
+  try {
+    const savedBusiness =
+      await apiRequest<Business>(
+        "/businesses",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          body: JSON.stringify(
+            newBusiness
+          ),
+        }
+      );
 
-  function handleDeleteBusiness(
+    setSubmittedBusinesses(
+      (previous) => [
+        savedBusiness,
+        ...previous,
+      ]
+    );
+
+    setCurrentScreen("search");
+  } catch (error) {
+    Alert.alert(
+      "Could not add business",
+      error instanceof Error
+        ? error.message
+        : "Please try again."
+    );
+  }
+}
+
+  async function handleDeleteBusiness(
     businessId: number | string
   ) {
-    setSubmittedBusinesses((previous) =>
-      previous.filter(
-        (business) => business.id !== businessId
-      )
-    );
+    try {
+      await apiRequest(`/businesses/${businessId}`, {
+        method: "DELETE",
+      });
 
-    setFavorites((previous) =>
-      previous.filter(
-        (key) => key !== `business:${businessId}`
-      )
-    );
+      setSubmittedBusinesses((previous) =>
+        previous.filter(
+          (business) => business.id !== businessId
+        )
+      );
 
-    if (selectedBusiness?.id === businessId) {
-      setSelectedBusiness(null);
+      setFavorites((previous) =>
+        previous.filter(
+          (key) => key !== `business:${businessId}`
+        )
+      );
+
+      if (selectedBusiness?.id === businessId) {
+        setSelectedBusiness(null);
+      }
+
+      setCurrentScreen("search");
+    } catch (error) {
+      Alert.alert(
+        "Could not delete business",
+        error instanceof Error
+          ? error.message
+          : "Please try again."
+      );
     }
   }
 
-  function handleEditBusiness(business: Business) {
+  function handleEditBusiness(
+    business: Business
+  ) {
     setEditingBusiness(business);
     setCurrentScreen("submit");
   }
 
-  function handleUpdateBusiness(
+  async function handleUpdateBusiness(
     updatedBusiness: Business
   ) {
-    setSubmittedBusinesses((previous) =>
-      previous.map((business) =>
-        business.id === updatedBusiness.id
-          ? updatedBusiness
-          : business
-      )
-    );
+    try {
+      const savedBusiness =
+        await apiRequest<Business>(
+          `/businesses/${updatedBusiness.id}`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(updatedBusiness),
+          }
+        );
 
-    setSelectedBusiness(updatedBusiness);
-    setEditingBusiness(null);
+      setSubmittedBusinesses((previous) =>
+        previous.map((business) =>
+          business.id === savedBusiness.id
+            ? savedBusiness
+            : business
+        )
+      );
+
+      setSelectedBusiness(savedBusiness);
+      setEditingBusiness(null);
+      setCurrentScreen("search");
+    } catch (error) {
+      Alert.alert(
+        "Could not update business",
+        error instanceof Error
+          ? error.message
+          : "Please try again."
+      );
+    }
   }
 
   function handleAuth(user: AuthUser) {
@@ -97,7 +166,9 @@ export default function App() {
     setCurrentScreen("search");
   }
 
-  function handleProfileUpdate(user: AuthUser) {
+  function handleProfileUpdate(
+    user: AuthUser
+  ) {
     setCurrentUser(user);
     setCurrentScreen("profile");
   }
@@ -118,7 +189,9 @@ export default function App() {
 
       if (typeof selection === "string") {
         const businesses =
-          await apiRequest<Business[]>("/businesses");
+          await apiRequest<Business[]>(
+            "/businesses"
+          );
 
         const matches = businesses.filter(
           (item) => item.name === selection
@@ -147,7 +220,9 @@ export default function App() {
     }
   }
 
-  function toggleFavorite(favoriteKey: string) {
+  function toggleFavorite(
+    favoriteKey: string
+  ) {
     setFavorites((previous) =>
       previous.includes(favoriteKey)
         ? previous.filter(
@@ -264,9 +339,7 @@ export default function App() {
             business.id === selectedBusiness.id
         )}
         onEditBusiness={handleEditBusiness}
-        onDeleteBusiness={
-          handleDeleteBusiness
-        }
+        onDeleteBusiness={handleDeleteBusiness}
       />
     );
   }
@@ -373,10 +446,6 @@ export default function App() {
       onToggleFavorite={toggleFavorite}
       submittedBusinesses={
         submittedBusinesses
-      }
-      onEditBusiness={handleEditBusiness}
-      onDeleteBusiness={
-        handleDeleteBusiness
       }
     />
   );
