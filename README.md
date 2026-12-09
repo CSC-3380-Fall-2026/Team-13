@@ -1,7 +1,7 @@
 # [POPMAP] : [Team 13]
 # Members
 Project Manager: Jewel Akhabue (Jakhabue1)\
-Communications Lead: [David Eugene] ([DEugene09])
+Communications Lead: [David Eugene] ([DEugene09])\
 Git Master: Destiny Rotich (destiny-rotich)\
 Design Lead: Nicole Dixon (NDixon20)\  
 Quality Assurance Tester: Jadon Joseph (Thundurclp)\ 
@@ -26,40 +26,41 @@ Styles Guide(s): [link]
 # How to Run Dev and Test Environment
 
 ## Dependencies
-Frontend Dependencies:
-    @expo/vector-icons: "^15.0.2",
-    @react-native/jest-preset: "^0.88.0",
-    @react-navigation/native": "^7.5.1",
-    @types/jest: "^30.0.0",
-    expo: "~58.0.19",
-    expo-font: "~58.0.10",
-    expo-location: "~57.0.22",
-    expo-status-bar: "~58.0.4",
-    jest: "~30.5.2",
-    jest-expo: "~58.0.12",
-    react: "^19.3.0",
-    react-dom: "19.3.0",
-    react-native: "^0.88.0",
-    react-native-maps: "1.29.11",
-    react-native-safe-area-context: "~5.11.1",
-    react-native-web: "^0.21.4"
-  devDependencies: 
-    @expo/ngrok: "^4.1.0",
-    @testing-library/react-native: "^14.1.0",
-    @types/react: "~19.3.0",
-    typescript: "~6.0.3"
-Backend Dependencies:
-	`org.springframework.boot:spring-boot-starter-data-jpa` (managed by Spring Boot `4.1.1`)
-	`com.h2database:h2` (runtime scope, managed by Spring Boot `4.1.1`)
-	`org.springframework.boot:spring-boot-starter-validation` (managed by Spring Boot `4.1.1`)
-	`org.springframework.security:spring-security-crypto` (managed by Spring Boot `4.1.1`)
-	`org.springframework.boot:spring-boot-starter-webmvc` (managed by Spring Boot `4.1.1`)
-	`org.springframework.boot:spring-boot-devtools` (runtime scope, optional, managed by Spring Boot `4.1.1`)
-	`org.springframework.boot:spring-boot-starter-webmvc-test` (test scope, managed by Spring Boot `4.1.1`)
+Frontend Dependencies:\
+    @expo/vector-icons: "^15.0.2",\
+    @react-native/jest-preset: "^0.88.0",\
+    @react-navigation/native": "^7.5.1",\
+    @types/jest: "^30.0.0",\
+    expo: "~58.0.19",\
+    expo-font: "~58.0.10",\
+    expo-location: "~57.0.22",\
+    expo-status-bar: "~58.0.4",\
+    jest: "~30.5.2",\
+    jest-expo: "~58.0.12",\
+    react: "^19.3.0",\
+    react-dom: "19.3.0",\
+    react-native: "^0.88.0",\
+    react-native-maps: "1.29.11",\
+    react-native-safe-area-context: "~5.11.1",\
+    react-native-web: "^0.21.4"\
+  devDependencies: \
+    @expo/ngrok: "^4.1.0",\
+    @testing-library/react-native: "^14.1.0",\
+    @types/react: "~19.3.0",\
+    typescript: "~6.0.3"\
+Backend Dependencies:\
+	`org.springframework.boot:spring-boot-starter-data-jpa` (managed by Spring Boot `4.1.1`)\
+	`com.h2database:h2` (runtime scope, managed by Spring Boot `4.1.1`)\
+	`org.springframework.boot:spring-boot-starter-validation` (managed by Spring Boot `4.1.1`)\
+	`org.springframework.security:spring-security-crypto` (managed by Spring Boot `4.1.1`)\
+	`org.springframework.boot:spring-boot-starter-webmvc` (managed by Spring Boot `4.1.1`)\
+	`org.springframework.boot:spring-boot-devtools` (runtime scope, optional, managed by Spring Boot `4.1.1`)\
+	`org.springframework.boot:spring-boot-starter-webmvc-test` (test scope, managed by Spring Boot `4.1.1`)\
 ### Downloading Dependencies
-Describe where to download the dependencies here. Some will likely require a web download. Provide links here. For IDE extensions, make sure your project works with the free version of them, and detail which IDE(s) these are available in. 
-Java JDK 21 (https://www.oracle.com/java/technologies/downloads/#java21) — required because pom.xml sets <java.version>21</java.version>.
-Node.js (from (https://nodejs.org/) — includes npm to install and run the Expo / React Native frontend.
+Describe where to download the dependencies here. Some will likely require a web download. Provide links here. For IDE extensions, make sure your project works with the free version of them, and detail which IDE(s) these are available in.
+
+Java JDK 21 (https://www.oracle.com/java/technologies/downloads/#java21) — required because pom.xml sets <java.version>21</java.version>.\
+Node.js (from (https://nodejs.org/) — includes npm to install and run the Expo / React Native frontend.\
 Expo Go on a phone (or an Android/iOS emulator) to view the React Native app.
 
 
