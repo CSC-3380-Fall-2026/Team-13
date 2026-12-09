@@ -2,10 +2,13 @@ import React from "react";
 import {
   View,
   Text,
+  StyleSheet,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
+  Alert,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+
 import type { Business } from "../api";
 
 interface BusinessDetailsProps {
@@ -14,6 +17,12 @@ interface BusinessDetailsProps {
   onViewReviews: () => void;
   isFavorite: boolean;
   onToggleFavorite: () => void;
+
+  isSubmitted?: boolean;
+  onEditBusiness?: (business: Business) => void;
+  onDeleteBusiness?: (
+    businessId: number | string
+  ) => void;
 }
 
 export default function BusinessDetailsScreen({
@@ -22,88 +31,264 @@ export default function BusinessDetailsScreen({
   onViewReviews,
   isFavorite,
   onToggleFavorite,
+  isSubmitted = false,
+  onEditBusiness,
+  onDeleteBusiness,
 }: BusinessDetailsProps) {
-
+  function handleDelete() {
+    Alert.alert(
+      "Delete Business",
+      `Are you sure you want to delete ${business.name}?`,
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            if (onDeleteBusiness) {
+              onDeleteBusiness(business.id);
+            }
+          },
+        },
+      ]
+    );
+  }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={onBack}
-        accessibilityRole="button"
+    <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={
+          styles.scrollContent
+        }
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.backText}>← Back</Text>
-      </TouchableOpacity>
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={onBack}
+          >
+            <Ionicons
+              name="arrow-back"
+              size={24}
+              color="#222"
+            />
+          </TouchableOpacity>
 
-      <View style={styles.header}>
-        <View style={styles.businessInfo}>
-          <Text style={styles.businessName}>{business.name}</Text>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={onToggleFavorite}
+          >
+            <Ionicons
+              name={
+                isFavorite
+                  ? "heart"
+                  : "heart-outline"
+              }
+              size={25}
+              color={
+                isFavorite
+                  ? "#ff6b21"
+                  : "#222"
+              }
+            />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.titleSection}>
+          <View style={styles.titleRow}>
+            <Text style={styles.businessName}>
+              {business.name}
+            </Text>
+
+            {isSubmitted && (
+              <View
+                style={
+                  styles.yourBusinessBadge
+                }
+              >
+                <Text
+                  style={
+                    styles.yourBusinessBadgeText
+                  }
+                >
+                  YOUR BUSINESS
+                </Text>
+              </View>
+            )}
+          </View>
+
           <Text style={styles.category}>
-            {business.category || "Uncategorized"}
+            {business.category ||
+              "Local Business"}
+          </Text>
+
+          <Text style={styles.location}>
+            {business.location}
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.favoriteButton}
-          accessibilityRole="button"
-          accessibilityLabel={
-            isFavorite ? "Remove from favorites" : "Add to favorites"
-          }
-        >
-          <Text style={styles.favorite}>
-            {isFavorite ? "♥" : "♡"}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            About
           </Text>
-        </TouchableOpacity>
-      </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>About</Text>
-        <Text style={styles.text}>
-          {business.description || "No description provided."}
-        </Text>
-      </View>
+          <View style={styles.card}>
+            <Text style={styles.bodyText}>
+              {business.description ||
+                "No description available."}
+            </Text>
+          </View>
+        </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Business Hours</Text>
-        <Text style={styles.text}>
-          {business.hours || "Hours not provided."}
-        </Text>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Location</Text>
-        <Text style={styles.text}>{business.location}</Text>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Products / Services</Text>
-        <Text style={styles.text}>
-          {business.products || "No products or services listed."}
-        </Text>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Customer Reviews</Text>
-
-        <TouchableOpacity
-          onPress={onViewReviews}
-          accessibilityRole="button"
-          style={{
-            backgroundColor: "#151515",
-            padding: 14,
-            borderRadius: 20,
-            alignItems: "center",
-          }}
-        >
-          <Text style={{ color: "#fff", fontWeight: "700" }}>
-            View Reviews
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            Business Hours
           </Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+
+          <View style={styles.card}>
+            <View style={styles.infoRow}>
+              <Ionicons
+                name="time-outline"
+                size={21}
+                color="#ff6b21"
+              />
+
+              <Text style={styles.infoText}>
+                {business.hours ||
+                  "Hours not listed"}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            Location
+          </Text>
+
+          <View style={styles.card}>
+            <View style={styles.infoRow}>
+              <Ionicons
+                name="location-outline"
+                size={21}
+                color="#ff6b21"
+              />
+
+              <Text style={styles.infoText}>
+                {business.location}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            Products / Services
+          </Text>
+
+          <View style={styles.card}>
+            <Text style={styles.bodyText}>
+              {business.products ||
+                "No products or services listed."}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            Customer Reviews
+          </Text>
+
+          <TouchableOpacity
+            style={styles.reviewButton}
+            onPress={onViewReviews}
+          >
+            <View style={styles.infoRow}>
+              <Ionicons
+                name="star-outline"
+                size={21}
+                color="#ff6b21"
+              />
+
+              <Text
+                style={
+                  styles.reviewButtonText
+                }
+              >
+                View Reviews
+              </Text>
+            </View>
+
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color="#777"
+            />
+          </TouchableOpacity>
+        </View>
+
+        {isSubmitted && (
+          <View style={styles.manageSection}>
+            <View style={styles.manageHeader}>
+              <Text style={styles.manageTitle}>
+                Your Business
+              </Text>
+
+              <Text
+                style={styles.manageSubtitle}
+              >
+                Manage this business listing.
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={() => {
+                if (onEditBusiness) {
+                  onEditBusiness(business);
+                }
+              }}
+            >
+              <Ionicons
+                name="create-outline"
+                size={20}
+                color="#ffffff"
+              />
+
+              <Text
+                style={
+                  styles.editButtonText
+                }
+              >
+                Edit Business
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.deleteButton}
+              onPress={handleDelete}
+            >
+              <Ionicons
+                name="trash-outline"
+                size={20}
+                color="#c0392b"
+              />
+
+              <Text
+                style={
+                  styles.deleteButtonText
+                }
+              >
+                Delete Business
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -113,138 +298,181 @@ const styles = StyleSheet.create({
     backgroundColor: "#fbf8f3",
   },
 
-  content: {
-    padding: 24,
-    paddingBottom: 40,
-  },
-
-  backButton: {
-    marginTop: 25,
-    marginBottom: 10,
-  },
-
-  backText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#ff6b21",
+  scrollContent: {
+    paddingBottom: 50,
   },
 
   header: {
+    paddingTop: 55,
+    paddingHorizontal: 20,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 10,
   },
 
-  businessInfo: {
-    flex: 1,
-    marginRight: 12,
+  iconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#ffffff",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  titleSection: {
+    paddingHorizontal: 22,
+    paddingTop: 28,
+    paddingBottom: 12,
+  },
+
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
   },
 
   businessName: {
     fontSize: 30,
-    fontWeight: "700",
-    color: "#151515",
+    fontWeight: "800",
+    color: "#1f1f1f",
+    flexShrink: 1,
+  },
+
+  yourBusinessBadge: {
+    backgroundColor: "#fff0e6",
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+
+  yourBusinessBadgeText: {
+    color: "#ff6b21",
+    fontSize: 10,
+    fontWeight: "800",
   },
 
   category: {
-    fontSize: 17,
-    color: "#666666",
-    marginTop: 5,
-  },
-
-  favoriteButton: {
-    padding: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  favorite: {
-    fontSize: 36,
-    color: "#E63946",
-  },
-
-  ratingContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 18,
-  },
-
-  ratingStar: {
-    fontSize: 24,
-    color: "#F4B400",
-    marginRight: 8,
-  },
-
-  rating: {
-    fontSize: 18,
+    marginTop: 8,
+    fontSize: 15,
     fontWeight: "600",
-    color: "#333333",
+    color: "#ff6b21",
+  },
+
+  location: {
+    marginTop: 5,
+    fontSize: 14,
+    color: "#777",
   },
 
   section: {
-    backgroundColor: "white",
-    marginTop: 20,
-    padding: 18,
-    borderRadius: 17,
+    paddingHorizontal: 22,
+    marginTop: 25,
   },
 
   sectionTitle: {
     fontSize: 19,
-    fontWeight: "700",
-    color: "#222222",
+    fontWeight: "800",
+    color: "#222",
     marginBottom: 10,
   },
 
-  text: {
+  card: {
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    padding: 18,
+  },
+
+  bodyText: {
+    color: "#555",
     fontSize: 15,
-    lineHeight: 23,
-    color: "#555555",
+    lineHeight: 22,
   },
 
-  reviewCard: {
-    backgroundColor: "#F8F8F8",
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E5E5E5",
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
   },
 
-  reviewHeader: {
+  infoText: {
+    marginLeft: 10,
+    color: "#444",
+    fontSize: 15,
+    flex: 1,
+  },
+
+  reviewButton: {
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    padding: 18,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 10,
   },
 
-  reviewerName: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#222222",
-  },
-
-  reviewRating: {
-    fontSize: 17,
-    color: "#F4B400",
-  },
-
-  reviewText: {
-    fontSize: 15,
-    lineHeight: 23,
-    color: "#444444",
-  },
-
-    reviewsButton: {
-    backgroundColor: "#191716",
-    padding: 12,
-    borderRadius: 20,
-    alignItems: "center",
-    marginTop: 16,
-  },
-
-  reviewsButtonText: {
-    color: "#ffffff",
+  reviewButtonText: {
+    marginLeft: 10,
+    color: "#333",
     fontSize: 15,
     fontWeight: "700",
+  },
+
+  manageSection: {
+    marginHorizontal: 22,
+    marginTop: 30,
+    padding: 18,
+    borderRadius: 18,
+    backgroundColor: "#ffffff",
+  },
+
+  manageHeader: {
+    marginBottom: 16,
+  },
+
+  manageTitle: {
+    fontSize: 19,
+    fontWeight: "800",
+    color: "#222",
+  },
+
+  manageSubtitle: {
+    marginTop: 4,
+    fontSize: 14,
+    color: "#777",
+  },
+
+  editButton: {
+    minHeight: 50,
+    borderRadius: 14,
+    backgroundColor: "#ff6b21",
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  editButtonText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "800",
+  },
+
+  deleteButton: {
+    minHeight: 50,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#e5b4ae",
+    marginTop: 10,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  deleteButtonText: {
+    color: "#c0392b",
+    fontSize: 15,
+    fontWeight: "800",
   },
 });

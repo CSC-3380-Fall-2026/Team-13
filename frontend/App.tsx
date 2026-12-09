@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   View,
   TouchableOpacity,
@@ -7,6 +7,7 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import SearchScreen from "./src/screens/SearchScreen";
 import BusinessDetailsScreen from "./src/screens/BusinessDetailsScreen";
@@ -20,6 +21,7 @@ import EventsScreen from "./src/screens/EventsScreen";
 import EditProfileScreen from "./src/screens/EditProfileScreen";
 import { ReviewsScreen } from "./src/ReviewsScreen";
 import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
+
 import { apiRequest } from "./src/api";
 import type { Business } from "./src/api";
 import type { AuthUser } from "./src/services/authApi";
@@ -35,67 +37,138 @@ export default function App() {
     useState<string[]>([]);
 
   const [submittedBusinesses, setSubmittedBusinesses] =
-  useState<Business[]>([]);
+    useState<Business[]>([]);
 
-  function handleAddBusiness(newBusiness: Business) {
-  setSubmittedBusinesses((previous) => [
-    newBusiness,
-    ...previous,
-  ]);
-}
+  const [editingBusiness, setEditingBusiness] =
+    useState<Business | null>(null);
 
   const [currentUser, setCurrentUser] =
     useState<AuthUser | null>(null);
 
-  const localBusinesses: Business[] = [
-    {
-      id: 1,
-      name: "Tiger Treats",
-      location: "LSU Campus",
-      category: "Food",
-      hours: "Mon-Sun 10am-9pm",
-      description:
-        "A campus snack spot serving desserts, treats, and drinks.",
-      products: "Desserts, snacks, drinks",
-    },
-    {
-      id: 2,
-      name: "Bengal Bandits",
-      location: "LSU Campus",
-      category: "Shopping",
-      hours: "Mon-Sat 10am-7pm",
-      description:
-        "An LSU-inspired shop featuring clothing, accessories, and campus essentials.",
-      products: "Clothing, accessories, campus items",
-    },
-    {
-      id: 3,
-      name: "Tiger Tapers and Styling",
-      location: "LSU Campus",
-      category: "Services",
-      hours: "Mon-Sat 9am-7pm",
-      description:
-        "Haircuts and styling services for students near campus.",
-      products: "Haircuts, styling, hair services",
-    },
-    {
-      id: 4,
-      name: "Bayou Bites",
-      location: "LSU Campus",
-      category: "Food",
-      hours: "Mon-Sun 11am-10pm",
-      description:
-        "Quick meals and local-style bites near LSU.",
-      products: "Meals, snacks, drinks",
-    },
-  ];
+  async function handleAddBusiness(
+  newBusiness: Business
+) {
+  try {
+    const savedBusiness =
+      await apiRequest<Business>(
+        "/businesses",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          body: JSON.stringify(
+            newBusiness
+          ),
+        }
+      );
+
+    setSubmittedBusinesses(
+      (previous) => [
+        savedBusiness,
+        ...previous,
+      ]
+    );
+
+    setCurrentScreen("search");
+  } catch (error) {
+    Alert.alert(
+      "Could not add business",
+      error instanceof Error
+        ? error.message
+        : "Please try again."
+    );
+  }
+}
+
+  async function handleDeleteBusiness(
+    businessId: number | string
+  ) {
+    try {
+      await apiRequest(`/businesses/${businessId}`, {
+        method: "DELETE",
+      });
+
+      setSubmittedBusinesses((previous) =>
+        previous.filter(
+          (business) => business.id !== businessId
+        )
+      );
+
+      setFavorites((previous) =>
+        previous.filter(
+          (key) => key !== `business:${businessId}`
+        )
+      );
+
+      if (selectedBusiness?.id === businessId) {
+        setSelectedBusiness(null);
+      }
+
+      setCurrentScreen("search");
+    } catch (error) {
+      Alert.alert(
+        "Could not delete business",
+        error instanceof Error
+          ? error.message
+          : "Please try again."
+      );
+    }
+  }
+
+  function handleEditBusiness(
+    business: Business
+  ) {
+    setEditingBusiness(business);
+    setCurrentScreen("submit");
+  }
+
+  async function handleUpdateBusiness(
+    updatedBusiness: Business
+  ) {
+    try {
+      const savedBusiness =
+        await apiRequest<Business>(
+          `/businesses/${updatedBusiness.id}`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(updatedBusiness),
+          }
+        );
+
+      setSubmittedBusinesses((previous) =>
+        previous.map((business) =>
+          business.id === savedBusiness.id
+            ? savedBusiness
+            : business
+        )
+      );
+
+      setSelectedBusiness(savedBusiness);
+      setEditingBusiness(null);
+      setCurrentScreen("search");
+    } catch (error) {
+      Alert.alert(
+        "Could not update business",
+        error instanceof Error
+          ? error.message
+          : "Please try again."
+      );
+    }
+  }
 
   function handleAuth(user: AuthUser) {
     setCurrentUser(user);
     setCurrentScreen("search");
   }
 
-  function handleProfileUpdate(user: AuthUser) {
+  function handleProfileUpdate(
+    user: AuthUser
+  ) {
     setCurrentUser(user);
     setCurrentScreen("profile");
   }
@@ -103,21 +176,31 @@ export default function App() {
   function handleLogout() {
     setCurrentUser(null);
     setFavorites([]);
+    setSelectedBusiness(null);
+    setEditingBusiness(null);
     setCurrentScreen("login");
   }
 
-    async function openBusiness(selection: Business | string) {
+  async function openBusiness(
+    selection: Business | string
+  ) {
     try {
       let business: Business;
 
       if (typeof selection === "string") {
-        const businesses = await apiRequest<Business[]>("/businesses");
+        const businesses =
+          await apiRequest<Business[]>(
+            "/businesses"
+          );
+
         const matches = businesses.filter(
           (item) => item.name === selection
         );
 
         if (matches.length !== 1) {
-          throw new Error("Please open this business from Search.");
+          throw new Error(
+            "Please open this business from Search."
+          );
         }
 
         business = matches[0];
@@ -130,16 +213,22 @@ export default function App() {
     } catch (error) {
       Alert.alert(
         "Could not open business",
-        error instanceof Error ? error.message : "Please try again."
+        error instanceof Error
+          ? error.message
+          : "Please try again."
       );
     }
   }
 
-  function toggleFavorite(favoriteKey: string) {
-  setFavorites((previous) =>
-    previous.includes(favoriteKey)
-      ? previous.filter((key) => key !== favoriteKey)
-      : [...previous, favoriteKey]
+  function toggleFavorite(
+    favoriteKey: string
+  ) {
+    setFavorites((previous) =>
+      previous.includes(favoriteKey)
+        ? previous.filter(
+            (key) => key !== favoriteKey
+          )
+        : [...previous, favoriteKey]
     );
   }
 
@@ -166,12 +255,12 @@ export default function App() {
   }
 
   if (currentScreen === "forgotPassword") {
-  return (
-    <ForgotPasswordScreen
-      onNavigate={setCurrentScreen}
-    />
-  );
-}
+    return (
+      <ForgotPasswordScreen
+        onNavigate={setCurrentScreen}
+      />
+    );
+  }
 
   if (currentScreen === "signup") {
     return (
@@ -231,9 +320,13 @@ export default function App() {
     return (
       <BusinessDetailsScreen
         business={selectedBusiness}
-        isFavorite={favorites.includes(`business:${selectedBusiness.id}`)}
+        isFavorite={favorites.includes(
+          `business:${selectedBusiness.id}`
+        )}
         onToggleFavorite={() =>
-           toggleFavorite(`business:${selectedBusiness.id}`)
+          toggleFavorite(
+            `business:${selectedBusiness.id}`
+          )
         }
         onBack={() =>
           setCurrentScreen("search")
@@ -241,6 +334,12 @@ export default function App() {
         onViewReviews={() =>
           setCurrentScreen("reviews")
         }
+        isSubmitted={submittedBusinesses.some(
+          (business) =>
+            business.id === selectedBusiness.id
+        )}
+        onEditBusiness={handleEditBusiness}
+        onDeleteBusiness={handleDeleteBusiness}
       />
     );
   }
@@ -259,19 +358,12 @@ export default function App() {
             accessibilityRole="button"
           >
             <Text style={styles.reviewsBackText}>
-              ← Back to Business
+              ← Back
             </Text>
           </TouchableOpacity>
-
-          <Text
-            style={styles.reviewsBusinessName}
-          >
-            {selectedBusiness.name}
-          </Text>
         </View>
 
         <ReviewsScreen
-          key={selectedBusiness.id}
           businessId={selectedBusiness.id}
         />
       </View>
@@ -285,17 +377,9 @@ export default function App() {
         onToggleFavorite={toggleFavorite}
         onViewBusiness={openBusiness}
         onNavigate={setCurrentScreen}
-        submittedBusinesses={submittedBusinesses}
-      />
-    );
-  }
-
-  if (currentScreen === "events") {
-    return (
-      <EventsScreen
-        onNavigate={setCurrentScreen}
-        favorites={favorites}
-        onToggleFavorite={toggleFavorite}
+        submittedBusinesses={
+          submittedBusinesses
+        }
       />
     );
   }
@@ -303,8 +387,18 @@ export default function App() {
   if (currentScreen === "submit") {
     return (
       <SubmitBusinessScreen
-        onNavigate={setCurrentScreen}
+        onNavigate={(screen: string) => {
+          if (screen !== "submit") {
+            setEditingBusiness(null);
+          }
+
+          setCurrentScreen(screen);
+        }}
         onAddBusiness={handleAddBusiness}
+        editingBusiness={editingBusiness}
+        onUpdateBusiness={
+          handleUpdateBusiness
+        }
       />
     );
   }
@@ -322,7 +416,7 @@ export default function App() {
         >
           <Ionicons
             name="arrow-back"
-            size={20}
+            size={18}
             color="#ffffff"
           />
 
@@ -334,13 +428,25 @@ export default function App() {
     );
   }
 
+  if (currentScreen === "events") {
+    return (
+      <EventsScreen
+        onNavigate={setCurrentScreen}
+        favorites={favorites}
+        onToggleFavorite={toggleFavorite}
+      />
+    );
+  }
+
   return (
     <SearchScreen
       onViewBusiness={openBusiness}
       onNavigate={setCurrentScreen}
       favorites={favorites}
       onToggleFavorite={toggleFavorite}
-      submittedBusinesses={submittedBusinesses}
+      submittedBusinesses={
+        submittedBusinesses
+      }
     />
   );
 }
@@ -353,17 +459,18 @@ const styles = StyleSheet.create({
   backButton: {
     position: "absolute",
     top: 55,
-    left: 18,
+    left: 20,
     backgroundColor: "#151515",
+    borderRadius: 22,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 22,
     flexDirection: "row",
     alignItems: "center",
   },
 
   backButtonText: {
     color: "#ffffff",
+    fontSize: 14,
     fontWeight: "700",
     marginLeft: 5,
   },
@@ -371,20 +478,13 @@ const styles = StyleSheet.create({
   reviewsHeader: {
     paddingTop: 55,
     paddingHorizontal: 20,
-    paddingBottom: 12,
+    paddingBottom: 10,
     backgroundColor: "#fbf8f3",
   },
 
   reviewsBackText: {
+    color: "#ff6b21",
     fontSize: 15,
     fontWeight: "700",
-    color: "#ff6b21",
-  },
-
-  reviewsBusinessName: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#151515",
-    marginTop: 12,
   },
 });
