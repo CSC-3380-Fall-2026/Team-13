@@ -9,7 +9,7 @@ import {
   ScrollView
 } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT, Region,} from 'react-native-maps';
-import * as Location from 'expo-location';
+import { getUserLocation } from '../services/locationService';
 import { Ionicons } from '@expo/vector-icons';
 import {getTravelDetails,TravelResults,} from '../services/routeService';
 
@@ -93,56 +93,48 @@ export default function MapScreen() {
   const routeRequestRef = useRef(0);
 
   useEffect(() => {
-    let active = true;
+  let active = true;
 
-    async function loadLocation() {
-      try {
-        const permission =
-          await Location.requestForegroundPermissionsAsync();
+  async function loadLocation() {
+    try {
+      const position = await getUserLocation();
 
-        if (!active) return;
+      if (!active) return;
 
-        if (permission.status !== 'granted') {
-          setLocationMessage(
-            'Location access is off. Showing Baton Rouge.'
-          );
-          return;
-        }
+      setLocationAllowed(true);
 
-        setLocationAllowed(true);
+      const userRegion: Region = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        latitudeDelta: 0.02,
+        longitudeDelta: 0.02,
+      };
 
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-
-        if (!active) return;
-
-        const userRegion: Region = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          latitudeDelta: 0.02,
-          longitudeDelta: 0.02,
-        };
-
-        setRegion(userRegion);
-        
-      } catch (error) {
-        if (active) {
-          setLocationMessage(
-            'Unable to get your location. Showing Baton Rouge.'
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
+      setRegion(userRegion);
+      setLocationMessage('');
+      mapRef.current?.animateToRegion(userRegion);
+    } catch (error) {
+      if (active) {
+        setLocationMessage(
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve your location.'
+        );
+      }
+    } finally {
+      if (active) {
+        setLoading(false);
       }
     }
+  }
 
-    loadLocation();
+  void loadLocation();
 
-    return () => {
-      active = false;
-    };
-  }, []);
+  return () => {
+    active = false;
+  };
+}, []);
+     
   function closeEventDetails() {
   routeRequestRef.current++;
   setSelectedEvent(null);
@@ -159,18 +151,13 @@ export default function MapScreen() {
   setTravelLoading(true);
 
   try {
-    const permission =
-      await Location.getForegroundPermissionsAsync();
+     const position = await getUserLocation();
 
-    if (permission.status !== 'granted') {
-      throw new Error(
-        'Enable location access to view travel distances.'
-      );
-    }
+      if (requestId !== routeRequestRef.current) return;
 
-    const position = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-    });
+      setLocationAllowed(true);
+      setLocationMessage('')
+      
 
     const results = await getTravelDetails(
       {
@@ -205,40 +192,31 @@ export default function MapScreen() {
   }
 }
 
-  async function recenterMap() {
-    try {
-      const permission =
-        await Location.getForegroundPermissionsAsync();
+ async function recenterMap() {
+  try {
+    const position = await getUserLocation();
 
-      if (permission.status !== 'granted') {
-        Alert.alert(
-          'Location Permission Needed',
-          'Enable location access in your device settings.'
-        );
-        return;
-      }
+    const newRegion: Region = {
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
+      latitudeDelta: 0.02,
+      longitudeDelta: 0.02,
+    };
 
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+    setLocationAllowed(true);
+    setRegion(newRegion);
+    setLocationMessage('');
 
-      const newRegion: Region = {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        latitudeDelta: 0.02,
-        longitudeDelta: 0.02,
-      };
-
-      setRegion(newRegion);
-      setLocationMessage('');
-      mapRef.current?.animateToRegion(newRegion, 700);
-    } catch (error) {
-      Alert.alert(
-        'Location Unavailable',
-        'Could not retrieve your current location.'
-      );
-    }
+    mapRef.current?.animateToRegion(newRegion, 700);
+  } catch (error) {
+    Alert.alert(
+      'Location Unavailable',
+      error instanceof Error
+        ? error.message
+        : 'Could not retrieve your current location.'
+    );
   }
+}
 
   return (
     <View style={styles.container}>
