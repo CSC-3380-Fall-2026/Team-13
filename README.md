@@ -546,6 +546,7 @@ git checkout main
 git pull origin main
 cd frontend
 npm ci
+npx expo login
 npx expo start --go --tunnel --clear --no-dev --minify
 ```
 
