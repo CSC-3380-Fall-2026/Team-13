@@ -1,10 +1,10 @@
 # PopMap : Team 13
 # Members
-Project Manager: Jadon Joseph (Thundurclp)\
-Communications Lead: Nicole Dixon (NDixon20)\
+Project Manager: Jewel Akhabue (Jakhabue1)
+Communications Lead: David Eugene (DEugene09)\
 Git Master: Destiny Rotich (destiny-rotich)\
-Design Lead: Jewel Akhabue (Jakhabue1)\
-Quality Assurance Tester: David Eugene (DEugene09)
+Design Lead: Nicole Dixon (NDixon20)\
+Quality Assurance Tester: Jadon Joseph (Thundurclp)\
 
 
 # About Our Software
@@ -79,7 +79,6 @@ Installed automatically when running `npm ci` inside `frontend/`:
      - **ES7+ React/Redux/React-Native snippets** (free)
      - **Prettier - Code formatter** (free)
 ## Commands
-## How to Run PopMap
 
 The following instructions provide a step-by-step guide for running
 PopMap on an Android or iOS mobile device. No previous experience
