@@ -1,300 +1,537 @@
-import { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  ScrollView,
-  StyleSheet,
+  View,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  StyleSheet,
+  ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import FavoritesScreen from "./FavoritesScreen";
+import EventsScreen from "./EventsScreen";
+import { apiRequest } from "../api";
+import type { Business as ApiBusiness } from "../api";
 
+interface SearchScreenProps {
+  onViewBusiness: (business: ApiBusiness) => void;
+  onNavigate: (screen: string) => void;
+  favorites: string[];
+  onToggleFavorite: (businessName: string) => void;
+  submittedBusinesses?: (ApiBusiness & { rating?: number })[];
+  onEditBusiness?: (business: ApiBusiness) => void;
+  onDeleteBusiness?: (businessId: number | string) => void;
+}
 
-export default function SearchScreen() {
+interface Business extends ApiBusiness {
+  rating: number | null;
+  reviews: number | null;
+  ratingError: boolean;
+  isSubmitted?: boolean;
+}
+
+export default function SearchScreen({
+  onViewBusiness,
+  onNavigate,
+  favorites,
+  onToggleFavorite,
+  submittedBusinesses = [],
+}: SearchScreenProps) {
   const [searchText, setSearchText] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("All");
-  const [favorites, setFavorites] = useState(["North & Pine"]);
   const [activeTab, setActiveTab] = useState("Search");
+  const [allBusinesses, setAllBusinesses] = useState<Business[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const businesses = [
-    {
-      name: "Juniper & Grain",
-      category: "Food",
-      distance: "0.3 mi",
-      rating: 4.9,
-      reviews: 128,
-      icon: "restaurant-outline",
-      iconColor: "#ff6b21",
-      iconBackground: "#fff1e7",
-    },
-    {
-      name: "North & Pine",
-      category: "Shopping",
-      distance: "0.6 mi",
-      rating: 4.8,
-      reviews: 94,
-      icon: "bag-handle-outline",
-      iconColor: "#1d9b73",
-      iconBackground: "#e6f8f1",
-    },
-    {
-      name: "Common Ground Studio",
-      category: "Services",
-      distance: "0.8 mi",
-      rating: 4.7,
-      reviews: 76,
-      icon: "sparkles-outline",
-      iconColor: "#7a4cff",
-      iconBackground: "#f0ebff",
-    },
-    {
-      name: "Little Bird Bakery",
-      category: "Food",
-      distance: "1.1 mi",
-      rating: 4.9,
-      reviews: 203,
-      icon: "restaurant-outline",
-      iconColor: "#cf651c",
-      iconBackground: "#fff5d9",
-    },
+  useEffect(() => {
+    let active = true;
+
+    async function loadBusinesses() {
+      setIsLoading(true);
+      setLoadError("");
+      setAllBusinesses([]);
+
+      try {
+        const businesses = await apiRequest<ApiBusiness[]>("/businesses");
+
+        if (!Array.isArray(businesses)) {
+          throw new Error(
+            "The server returned an invalid business list."
+          );
+        }
+
+        if (!active) return;
+
+        setAllBusinesses(
+          businesses.map((business) => ({
+            ...business,
+            rating: null,
+            reviews: null,
+            ratingError: false,
+            isSubmitted: false,
+          }))
+        );
+
+        const ratedBusinesses = await Promise.all(
+          businesses.map(async (business): Promise<Business> => {
+            try {
+              const reviews = await apiRequest<
+                { rating: number }[]
+              >(`/businesses/${business.id}/reviews`);
+
+              if (
+                !Array.isArray(reviews) ||
+                reviews.some(
+                  (review) =>
+                    !Number.isInteger(review.rating) ||
+                    review.rating < 1 ||
+                    review.rating > 5
+                )
+              ) {
+                throw new Error("Invalid review ratings.");
+              }
+
+              const average =
+                reviews.length > 0
+                  ? reviews.reduce(
+                      (total, review) => total + review.rating,
+                      0
+                    ) / reviews.length
+                  : null;
+
+              return {
+                ...business,
+                rating: average,
+                reviews: reviews.length,
+                ratingError: false,
+                isSubmitted: false,
+              };
+            } catch {
+              return {
+                ...business,
+                rating: null,
+                reviews: null,
+                ratingError: true,
+                isSubmitted: false,
+              };
+            }
+          })
+        );
+
+        if (active) {
+          setAllBusinesses(ratedBusinesses);
+        }
+      } catch (error) {
+        if (active) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Could not load businesses."
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void loadBusinesses();
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  const filters = [
+    "All",
+    "Food",
+    "Shopping",
+    "Services",
+    "Top Rated",
   ];
 
-  const filters = ["All", "Food", "Shopping", "Services", "Top Rated"];
+  const combinedBusinesses: Business[] = [
+    ...submittedBusinesses.map((business) => ({
+      ...business,
+      rating:
+        typeof business.rating === "number"
+          ? business.rating
+          : null,
+      reviews: 0,
+      ratingError: false,
+      isSubmitted: true,
+    })),
+    ...allBusinesses,
+  ];
 
-  const filteredBusinesses = businesses.filter((business) => {
-    const matchesSearch = business.name
-      .toLowerCase()
-      .includes(searchText.toLowerCase());
+  const filteredBusinesses = combinedBusinesses.filter(
+    (business) => {
+      const matchesSearch = business.name
+        .toLowerCase()
+        .includes(searchText.toLowerCase());
 
-    let matchesFilter = true;
+      let matchesFilter = true;
 
-    if (selectedFilter === "Food") {
-      matchesFilter = business.category === "Food";
+      if (selectedFilter === "Food") {
+        matchesFilter = business.category === "Food";
+      }
+
+      if (selectedFilter === "Shopping") {
+        matchesFilter = business.category === "Shopping";
+      }
+
+      if (selectedFilter === "Services") {
+        matchesFilter = business.category === "Services";
+      }
+
+      if (selectedFilter === "Top Rated") {
+        matchesFilter =
+          business.rating !== null && business.rating >= 4.8;
+      }
+
+      return matchesSearch && matchesFilter;
     }
+  );
 
-    if (selectedFilter === "Shopping") {
-      matchesFilter = business.category === "Shopping";
-    }
-
-    if (selectedFilter === "Services") {
-      matchesFilter = business.category === "Services";
-    }
-
-    if (selectedFilter === "Top Rated") {
-      matchesFilter = business.rating >= 4.9;
-    }
-
-    return matchesSearch && matchesFilter;
-  });
-
-  function toggleFavorite(name: string) {
-    if (favorites.includes(name)) {
-      setFavorites(favorites.filter((favorite) => favorite !== name));
-    } else {
-      setFavorites([...favorites, name]);
-    }
+  function getBusinessIcon(category: string | null) {
+    if (category === "Food") return "restaurant-outline";
+    if (category === "Shopping") return "bag-outline";
+    return "sparkles-outline";
   }
 
-    return (
-    <View style={styles.container}>
-      {activeTab === "Favorites" ? (
-        <FavoritesScreen
-          businesses={businesses.filter((business) =>
-            favorites.includes(business.name)
-          )}
-          onRemove={toggleFavorite}
+  return (
+    <View style={styles.screen}>
+      {activeTab === "Events" ? (
+        <EventsScreen
+          onNavigate={onNavigate}
+          favorites={favorites}
+          onToggleFavorite={onToggleFavorite}
         />
       ) : (
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.logo}>POPMAP</Text>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={styles.logo}>POPMAP</Text>
 
-            <Text style={styles.title}>
-              Find your new{"\n"}local favorite.
-            </Text>
+          <Text style={styles.heading}>
+            Find your new local favorite.
+          </Text>
+
+          <View style={styles.searchBar}>
+            <Ionicons
+              name="search-outline"
+              size={20}
+              color="#777"
+            />
+
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search local businesses"
+              placeholderTextColor="#999"
+              value={searchText}
+              onChangeText={setSearchText}
+            />
           </View>
 
-          <TouchableOpacity style={styles.mapButton}>
-            <Ionicons name="map-outline" size={21} color="white" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Search bar */}
-        <View style={styles.searchContainer}>
-          <Ionicons name="search-outline" size={19} color="#a8a8a8" />
-
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search businesses"
-            placeholderTextColor="#999"
-            value={searchText}
-            onChangeText={setSearchText}
-          />
-        </View>
-
-        {/* Filters */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filters}
-        >
-          {filters.map((filter) => (
-            <TouchableOpacity
-              key={filter}
-              style={[
-                styles.filter,
-                selectedFilter === filter && styles.activeFilter,
-              ]}
-              onPress={() => setSelectedFilter(filter)}
-            >
-              <Text
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll}
+          >
+            {filters.map((filter) => (
+              <TouchableOpacity
+                key={filter}
                 style={[
-                  styles.filterText,
-                  selectedFilter === filter && styles.activeFilterText,
+                  styles.filterButton,
+                  selectedFilter === filter &&
+                    styles.activeFilterButton,
                 ]}
+                onPress={() => setSelectedFilter(filter)}
               >
-                {filter}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        {/* Nearby heading */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Nearby places</Text>
-
-          <Text style={styles.results}>
-            {filteredBusinesses.length} results
-          </Text>
-        </View>
-
-        {/* Business cards */}
-        {filteredBusinesses.map((business) => {
-          const isFavorite = favorites.includes(business.name);
-
-          return (
-            <View style={styles.card} key={business.name}>
-              <View
-                style={[
-                  styles.businessIcon,
-                  { backgroundColor: business.iconBackground },
-                ]}
-              >
-                <Ionicons
-                  name={business.icon as any}
-                  size={22}
-                  color={business.iconColor}
-                />
-              </View>
-
-              <View style={styles.cardInfo}>
-                <Text style={styles.businessName}>{business.name}</Text>
-
-                <Text style={styles.businessDetails}>
-                  {business.category} • {business.distance}
-                </Text>
-
-                <View style={styles.ratingRow}>
-                  <Ionicons name="star" size={15} color="#ffb000" />
-
-                  <Text style={styles.rating}>{business.rating}</Text>
-
-                  <Text style={styles.reviewCount}>
-                    ({business.reviews})
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.cardActions}>
-                <TouchableOpacity
-                  style={styles.heartButton}
-                  onPress={() => toggleFavorite(business.name)}
+                <Text
+                  style={[
+                    styles.filterText,
+                    selectedFilter === filter &&
+                      styles.activeFilterText,
+                  ]}
                 >
-                  <Ionicons
-                    name={isFavorite ? "heart" : "heart-outline"}
-                    size={22}
-                    color={isFavorite ? "#ff3b67" : "#aaa"}
-                  />
-                </TouchableOpacity>
+                  {filter}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
 
-                <TouchableOpacity style={styles.viewButton}>
-                  <Text style={styles.viewButtonText}>View Business</Text>
+          <Text style={styles.sectionTitle}>
+            Nearby places
+          </Text>
+
+          {isLoading && (
+            <Text>Loading businesses and ratings...</Text>
+          )}
+
+          {!!loadError && (
+            <View>
+              <Text accessibilityRole="alert">
+                {loadError}
+              </Text>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() =>
+                  setReloadKey((value) => value + 1)
+                }
+              >
+                <Text
+                  style={{
+                    color: "#ff6b21",
+                    paddingVertical: 12,
+                  }}
+                >
+                  Retry
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {filteredBusinesses.map((business) => {
+            const isFavorite = favorites.includes(
+              `business:${business.id}`
+            );
+
+            return (
+              <View
+                style={styles.businessCard}
+                key={business.id}
+              >
+                <View style={styles.cardTop}>
+                  <View style={styles.businessInfo}>
+                    <View style={styles.iconBox}>
+                      <Ionicons
+                        name={
+                          getBusinessIcon(
+                            business.category
+                          ) as any
+                        }
+                        size={23}
+                        color="#ff6b21"
+                      />
+                    </View>
+
+                    <View style={styles.textContainer}>
+                      <View style={styles.nameRow}>
+                        <Text style={styles.businessName}>
+                          {business.name}
+                        </Text>
+
+                        {business.isSubmitted && (
+                          <View style={styles.yourBusinessBadge}>
+                            <Text
+                              style={
+                                styles.yourBusinessBadgeText
+                              }
+                            >
+                              YOUR BUSINESS
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+
+                      <Text style={styles.businessDetails}>
+                        {business.category ||
+                          "Uncategorized"}{" "}
+                        · {business.location}
+                      </Text>
+
+                      <View style={styles.ratingRow}>
+                        <Ionicons
+                          name={
+                            business.rating === null
+                              ? "star-outline"
+                              : "star"
+                          }
+                          size={15}
+                          color="#ff6b21"
+                        />
+
+                        <Text style={styles.rating}>
+                          {business.ratingError
+                            ? "Rating unavailable"
+                            : business.reviews === null
+                              ? "Loading rating..."
+                              : business.reviews === 0
+                                ? "No reviews yet"
+                                : `${business.rating?.toFixed(
+                                    1
+                                  )} / 5 (${business.reviews})`}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <TouchableOpacity
+                    onPress={() =>
+                      onToggleFavorite(
+                        `business:${business.id}`
+                      )
+                    }
+                  >
+                    <Ionicons
+                      name={
+                        isFavorite
+                          ? "heart"
+                          : "heart-outline"
+                      }
+                      size={24}
+                      color={
+                        isFavorite
+                          ? "#ff6b21"
+                          : "#777"
+                      }
+                    />
+                  </TouchableOpacity>
+                </View>
+
+                <TouchableOpacity
+                  style={styles.viewButton}
+                  onPress={() =>
+                    onViewBusiness(business)
+                  }
+                >
+                  <Text style={styles.viewButtonText}>
+                    View Business
+                  </Text>
 
                   <Ionicons
                     name="arrow-forward"
-                    size={13}
-                    color="white"
+                    size={16}
+                    color="#ffffff"
                   />
                 </TouchableOpacity>
               </View>
-            </View>
-          );
-        })}
+            );
+          })}
 
-        {filteredBusinesses.length === 0 && (
-          <View style={styles.emptyContainer}>
-            <Ionicons
-              name="search-outline"
-              size={35}
-              color="#b7b7b7"
-            />
+          {!isLoading &&
+            !loadError &&
+            filteredBusinesses.length === 0 && (
+              <Text style={styles.noResults}>
+                No businesses found.
+              </Text>
+            )}
 
-            <Text style={styles.emptyTitle}>No businesses found</Text>
-
-            <Text style={styles.emptyText}>
-              Try another search or category.
-            </Text>
-          </View>
-        )}
-      </ScrollView>
+          <View style={styles.bottomSpace} />
+        </ScrollView>
       )}
 
-      {/* Bottom navigation */}
       <View style={styles.nav}>
-        <TouchableOpacity style={styles.navItem}>
-          <Ionicons name="map-outline" size={22} color="#aaa" />
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => onNavigate("map")}
+        >
+          <Ionicons
+            name="map-outline"
+            size={22}
+            color="#999"
+          />
           <Text style={styles.navText}>Map</Text>
         </TouchableOpacity>
 
-                <TouchableOpacity
+        <TouchableOpacity
           style={styles.navItem}
           onPress={() => setActiveTab("Search")}
         >
-          <View style={activeTab === "Search" && styles.activeNavIcon}>
+          <View
+            style={
+              activeTab === "Search"
+                ? styles.activeNavIcon
+                : undefined
+            }
+          >
             <Ionicons
               name="search"
               size={20}
-              color={activeTab === "Search" ? "#ff6b21" : "#aaa"}
+              color={
+                activeTab === "Search"
+                  ? "#ff6b21"
+                  : "#999"
+              }
             />
           </View>
-          <Text style={activeTab === "Search" ? styles.activeNavText : styles.navText}>
+
+          <Text
+            style={
+              activeTab === "Search"
+                ? styles.activeNavText
+                : styles.navText
+            }
+          >
             Search
           </Text>
         </TouchableOpacity>
 
-                <TouchableOpacity
+        <TouchableOpacity
           style={styles.navItem}
-          onPress={() => setActiveTab("Favorites")}
+          onPress={() => onNavigate("favorites")}
         >
           <Ionicons
-            name="heart"
+            name="heart-outline"
             size={22}
-            color={activeTab === "Favorites" ? "#ff6b21" : "#aaa"}
+            color="#999"
           />
-          <Text style={activeTab === "Favorites" ? styles.activeNavText : styles.navText}>
+          <Text style={styles.navText}>
             Favorites
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.navItem}>
-          <Ionicons name="person-outline" size={22} color="#aaa" />
-          <Text style={styles.navText}>Profile</Text>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => setActiveTab("Events")}
+        >
+          <View
+            style={
+              activeTab === "Events"
+                ? styles.activeNavIcon
+                : undefined
+            }
+          >
+            <Ionicons
+              name="calendar-outline"
+              size={20}
+              color={
+                activeTab === "Events"
+                  ? "#ff6b21"
+                  : "#999"
+              }
+            />
+          </View>
+
+          <Text
+            style={
+              activeTab === "Events"
+                ? styles.activeNavText
+                : styles.navText
+            }
+          >
+            Events
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => onNavigate("profile")}
+        >
+          <Ionicons
+            name="person-outline"
+            size={22}
+            color="#999"
+          />
+          <Text style={styles.navText}>
+            Profile
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -302,48 +539,35 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
     backgroundColor: "#fbf8f3",
   },
 
-  scrollContent: {
-    paddingTop: 55,
-    paddingHorizontal: 18,
-    paddingBottom: 100,
+  scrollView: {
+    flex: 1,
   },
 
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  content: {
+    paddingTop: 55,
+    paddingHorizontal: 20,
   },
 
   logo: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: "800",
     color: "#ff6b21",
     letterSpacing: 2,
-    marginBottom: 5,
+    marginBottom: 8,
   },
 
-  title: {
+  heading: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#151515",
-    lineHeight: 27,
+    color: "#171717",
   },
 
-  mapButton: {
-    width: 44,
-    height: 44,
-    backgroundColor: "#ff6b21",
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  searchContainer: {
+  searchBar: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "white",
@@ -362,22 +586,23 @@ const styles = StyleSheet.create({
     color: "#222",
   },
 
-  filters: {
-    gap: 8,
-    paddingTop: 13,
-    paddingBottom: 18,
+  filterScroll: {
+    marginTop: 15,
+    marginBottom: 20,
+    flexGrow: 0,
   },
 
-  filter: {
+  filterButton: {
     backgroundColor: "white",
     borderWidth: 1,
     borderColor: "#e9e4dd",
     paddingVertical: 8,
     paddingHorizontal: 15,
     borderRadius: 22,
+    marginRight: 8,
   },
 
-  activeFilter: {
+  activeFilterButton: {
     backgroundColor: "#ff6b21",
     borderColor: "#ff6b21",
   },
@@ -392,126 +617,117 @@ const styles = StyleSheet.create({
     color: "white",
   },
 
-  sectionHeader: {
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    marginBottom: 12,
+    color: "#171717",
+  },
+
+  businessCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 17,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#eeeeee",
+  },
+
+  cardTop: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
+    alignItems: "flex-start",
   },
 
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-  },
-
-  results: {
-    color: "#999",
-    fontSize: 12,
-  },
-
-  card: {
-    backgroundColor: "white",
-    borderRadius: 17,
-    padding: 14,
-    marginBottom: 11,
+  businessInfo: {
     flexDirection: "row",
-    minHeight: 110,
-
-    shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: {
-      width: 0,
-      height: 3,
-    },
-
-    elevation: 2,
+    flex: 1,
   },
 
-  businessIcon: {
+  iconBox: {
     width: 48,
     height: 48,
-    borderRadius: 13,
-    alignItems: "center",
+    borderRadius: 14,
+    backgroundColor: "#fff1e8",
     justifyContent: "center",
+    alignItems: "center",
   },
 
-  cardInfo: {
+  textContainer: {
+    marginLeft: 13,
     flex: 1,
-    marginLeft: 12,
+  },
+
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
   },
 
   businessName: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: "800",
-    color: "#222",
+    color: "#171717",
+  },
+
+  yourBusinessBadge: {
+    backgroundColor: "#fff1e8",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+    marginLeft: 7,
+  },
+
+  yourBusinessBadgeText: {
+    color: "#ff6b21",
+    fontSize: 9,
+    fontWeight: "800",
   },
 
   businessDetails: {
-    color: "#888",
-    fontSize: 12,
-    marginTop: 4,
+    marginTop: 3,
+    fontSize: 13,
+    color: "#777777",
   },
 
   ratingRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 15,
-    gap: 4,
+    marginTop: 6,
   },
 
   rating: {
-    fontWeight: "700",
+    marginLeft: 4,
     fontSize: 13,
-  },
-
-  reviewCount: {
-    color: "#aaa",
-    fontSize: 11,
-  },
-
-  cardActions: {
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-  },
-
-  heartButton: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
+    fontWeight: "600",
+    color: "#444444",
   },
 
   viewButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "#191716",
+    height: 39,
+    backgroundColor: "#151515",
     borderRadius: 20,
-    paddingVertical: 9,
-    paddingHorizontal: 13,
+    marginTop: 15,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
   },
 
   viewButtonText: {
-    color: "white",
-    fontSize: 11,
+    color: "#ffffff",
+    fontSize: 13,
     fontWeight: "700",
+    marginRight: 6,
   },
 
-  emptyContainer: {
-    alignItems: "center",
-    paddingVertical: 50,
+  noResults: {
+    textAlign: "center",
+    marginTop: 20,
+    color: "#777",
   },
 
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    marginTop: 12,
-  },
-
-  emptyText: {
-    color: "#999",
-    marginTop: 5,
+  bottomSpace: {
+    height: 90,
   },
 
   nav: {
@@ -519,39 +735,41 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "white",
+    height: 78,
+    backgroundColor: "#ffffff",
     borderTopWidth: 1,
-    borderTopColor: "#eee",
+    borderTopColor: "#eeeeee",
     flexDirection: "row",
     justifyContent: "space-around",
-    paddingTop: 10,
-    paddingBottom: 22,
+    alignItems: "center",
+    paddingBottom: 8,
   },
 
   navItem: {
-    alignItems: "center",
-    minWidth: 60,
-  },
-
-  navText: {
-    fontSize: 10,
-    color: "#999",
-    marginTop: 3,
-  },
-
-  activeNavIcon: {
-    backgroundColor: "#fff0e7",
-    width: 34,
-    height: 28,
-    borderRadius: 14,
+    width: 70,
     alignItems: "center",
     justifyContent: "center",
   },
 
+  navText: {
+    fontSize: 11,
+    color: "#999999",
+    marginTop: 4,
+  },
+
+  activeNavIcon: {
+    width: 34,
+    height: 28,
+    borderRadius: 15,
+    backgroundColor: "#fff1e8",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
   activeNavText: {
-    fontSize: 10,
-    color: "#ff6b21",
+    fontSize: 11,
     fontWeight: "700",
+    color: "#ff6b21",
     marginTop: 3,
   },
 });
