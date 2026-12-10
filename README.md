@@ -66,10 +66,29 @@ Styles Guide(s): [link]
 ### Downloading Dependencies
 
 #### Base Software (Web Downloads)
-* **Git:** https://git-scm.com/downloads — required to clone the repository and manage branches.
-* **Java JDK 21:** https://www.oracle.com/java/technologies/downloads/#java21 (or **Eclipse Temurin JDK 21** from https://adoptium.net/temurin/releases/?version=21) — required because `pom.xml` sets `<java.version>21</java.version>`.
-* **Node.js (LTS):** https://nodejs.org/ — includes `npm` to install and run the Expo / React Native frontend.
-* **Expo Go:** Download from the Google Play Store (Android) or Apple App Store (iOS) on a physical device, or use an Android/iOS emulator.
+* **Git:** https://git-scm.com/downloads — required to clone the repository and manage branches.\
+  
+ Step 1: Download the installer for your operating system, and run it using the default options.\
+Step 2: Open a new terminal (Command Prompt, PowerShell, or Terminal) and set your identity if this is a fresh machine:\
+  git config --global user.name "Your Name"\
+ git config --global user.email "your.email@example.com"\
+Step 3: Verify the installation:\
+  git --version
+  
+* **Java JDK 21:** https://www.oracle.com/java/technologies/downloads/#java21 (or **Eclipse Temurin JDK 21** from https://adoptium.net/temurin/releases/?version=21) — required because `pom.xml` sets `<java.version>21</java.version>`.\
+
+  Step 1: Go to [https://adoptium.net/temurin/releases/?version=21](https://adoptium.net/temurin/releases/?version=21) (or [https://www.oracle.com/java/technologies/downloads/#java21](https://www.oracle.com/java/technologies/downloads/#java21)), choose 21 for your OS (x64 or aarch64), and run the installer.\
+  Step 2:Open a new terminal window and verify the active version:\
+  java -version
+* **Node.js (LTS):** https://nodejs.org/ — includes `npm` to install and run the Expo / React Native frontend.\
+  
+  Step 1: Go to [https://nodejs.org/](https://nodejs.org/), download the installer for your OS, and run it with default options so both node and npm are installed and added to your PATH.\
+  Step 2: Open a new terminal window and verify both tools:\
+  node -v\
+  nom -v
+* **Expo Go:** Download from the Google Play Store (Android) or Apple App Store (iOS) on a physical device, or use an Android/iOS emulator.\
+  
+  Step 1: Open the Google Play Store or Apple App Store on your phone, install Expo Go, and connect the phone to the same Wi-Fi network as your computer.\
 
 #### IDEs & Free Extensions
 * **Visual Studio Code** (free): https://code.visualstudio.com/
