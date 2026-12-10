@@ -22,13 +22,27 @@ Many small businesses and local vendors struggle to stand out against larger com
 - Android
 - iOS
 # Important Links
-Kanban Board:  [https://github.com/orgs/CSC-3380-Fall-2026/projects/13]\
-Designs: [ [Low-Fidelity Mobile Wireframe 1](https://www.figma.com/make/1h0ggELbAYjUqStCEHY1gd/Low-Fidelity-Mobile-Wireframe?t=WxKR1cSgA83g3UBi-1)
-- [Low-Fidelity Mobile Wireframe 2](https://www.figma.com/make/Jb6ownhhwpdM0Szku2wRaF/Low-fidelity-mobile-wireframe?t=WxKR1cSgA83g3UBi-0)
-- [Favorites Screen Design](https://www.figma.com/make/xkk4BysESObspSKDNwgqkD/Mobile-Favorites-Screen-Design?t=WxKR1cSgA83g3UBi-1)
-- [Profile Screen Design](https://www.figma.com/make/c2ft2YtQ6xLR87KZXYgEc3/Modern-Mobile-Profile-Screen?t=WxKR1cSgA83g3UBi-1)
-- [Ratings and Reviews Screen Design](https://www.figma.com/make/rAIMfpwWaRmzKz5wvo0Ago/Design-Ratings-and-Reviews-Screen?t=WxKR1cSgA83g3UBi-1) ]\
-Styles Guide(s): [link]
+Kanban Board: [https://github.com/orgs/CSC-3380-Fall-2026/projects/13](https://github.com/orgs/CSC-3380-Fall-2026/projects/13)
+
+Figma:
+
+[https://www.figma.com/make/1h0ggELbAYjUqStCEHY1gd/Low-Fidelity-Mobile-Wireframe?t=WxKR1cSgA83g3UBi-1](https://www.figma.com/make/1h0ggELbAYjUqStCEHY1gd/Low-Fidelity-Mobile-Wireframe?t=WxKR1cSgA83g3UBi-1)
+
+[https://www.figma.com/make/Jb6ownhhwpdM0Szku2wRaF/Low-fidelity-mobile-wireframe?t=WxKR1cSgA83g3UBi-0](https://www.figma.com/make/Jb6ownhhwpdM0Szku2wRaF/Low-fidelity-mobile-wireframe?t=WxKR1cSgA83g3UBi-0)
+
+[https://www.figma.com/make/xkk4BysESObspSKDNwgqkD/Mobile-Favorites-Screen-Design?t=WxKR1cSgA83g3UBi-1](https://www.figma.com/make/xkk4BysESObspSKDNwgqkD/Mobile-Favorites-Screen-Design?t=WxKR1cSgA83g3UBi-1)
+
+[https://www.figma.com/make/c2ft2YtQ6xLR87KZXYgEc3/Modern-Mobile-Profile-Screen?t=WxKR1cSgA83g3UBi-1](https://www.figma.com/make/c2ft2YtQ6xLR87KZXYgEc3/Modern-Mobile-Profile-Screen?t=WxKR1cSgA83g3UBi-1)
+
+[https://www.figma.com/make/rAIMfpwWaRmzKz5wvo0Ago/Design-Ratings-and-Reviews-Screen?t=WxKR1cSgA83g3UBi-1](https://www.figma.com/make/rAIMfpwWaRmzKz5wvo0Ago/Design-Ratings-and-Reviews-Screen?t=WxKR1cSgA83g3UBi-1)
+
+Style Guide(s):
+
+[Google Style Guides](https://google.github.io/styleguide/)
+
+[Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html)
+
+[Google Java Style Guide](https://google.github.io/styleguide/javaguide.html)
 
 
 ## Dependencies
