@@ -36,6 +36,8 @@ Figma:
 
 [https://www.figma.com/make/rAIMfpwWaRmzKz5wvo0Ago/Design-Ratings-and-Reviews-Screen?t=WxKR1cSgA83g3UBi-1](https://www.figma.com/make/rAIMfpwWaRmzKz5wvo0Ago/Design-Ratings-and-Reviews-Screen?t=WxKR1cSgA83g3UBi-1)
 
+[https://www.figma.com/design/hrZ9vZPhAnz9SEbUfsziWm/Event-Screen-Designs?node-id=0-1&t=Bzl1bObilfoaqciq-1](https://www.figma.com/design/hrZ9vZPhAnz9SEbUfsziWm/Event-Screen-Designs?node-id=0-1&t=Bzl1bObilfoaqciq-1)
+
 Style Guide(s):
 
 [Google Style Guides](https://google.github.io/styleguide/)
