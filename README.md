@@ -1,20 +1,23 @@
-# [Name of the Project] : [Team 13]
+# PopMap : Team 13
 # Members
 Project Manager: Jadon Joseph (Thundurclp)\
 Communications Lead: Nicole Dixon (NDixon20)\
 Git Master: Destiny Rotich (destiny-rotich)\
 Design Lead: Jewel Akhabue (Jakhabue1)\
-Quality Assurance Tester: [David Eugene] ([DEugene09])
+Quality Assurance Tester: David Eugene (DEugene09)
+
 
 # About Our Software
 
-PopMap is an interactive mapping application that can be used for discovering small local businesses, pop-up events, and services catered to you. 
+**PopMap** is an interactive mobile mapping application designed to help users discover, explore, and support small local businesses, pop-up events, and community services around them.
 
-Many vendors and small businesses lack a proper place to list their services, and most have a hard time being overshadowed by larger businesses, which makes it hard for them to be discovered. This forces potential customers to only hear about them from social media stories or word-of-mouth. PopMap solves this issue by centering what's happening near you and turning it into a real-time map interface. Users can filter through categories such as art, clothing, food, hair, etc., just by clicking the map pins and seeing where it's located, the description, and their ratings. They'll even be able to save it to a personal list that they'll be able to view later using our favorites feature. Behind the scenes, we're using React and TypeScript for the frontend, and Node.js for the backend, and using PostgreSQL for the database to keep user and vendor data saved. 
-Key Features:
-User/Vendor Profiles:
-Interactive Map/Filtering:
-Events/Pop-up Vendor Tracking:
+Many small businesses and local vendors struggle to stand out against larger companies, leaving potential customers to rely on word-of-mouth or scattered social media posts. PopMap solves this by bringing local businesses and pop-up events together into a single real-time map interface. Users can search and filter by category (such as food, art, clothing, and services), inspect business details and reviews, save favorite spots, and submit new local businesses directly through the app. Behind the scenes, PopMap is built with **React Native, TypeScript, and Expo** for the frontend, a **Java Spring Boot** backend hosted on Render, and **PostgreSQL** for persistent data storage.
+
+### Key Features
+- **User & Vendor Profiles:** Account registration, login, profile management, and personalized lists of saved favorite businesses.
+- **Interactive Map & Filtering:** Real-time map pins with category filtering, search, business details, hours, ratings, and walking/driving distance estimates.
+- **Events & Pop-Up Tracking:** Dedicated events view and calendar showcasing upcoming local pop-ups with locations, descriptions, and categories.
+- **Community Submissions & Reviews:** Ability for users to submit new local businesses to the app and leave or manage reviews.
 ## Platforms Tested on
 - Android
 - iOS
@@ -23,14 +26,58 @@ Kanban Board: [link]\
 Designs: [link]\
 Styles Guide(s): [link]
 
-d
 
 ## Dependencies
-- List all dependencies here
-- Don't forget to include versions
-### Downloading Dependencies
-Describe where to download the dependencies here. Some will likely require a web download. Provide links here. For IDE extensions, make sure your project works with the free version of them, and detail which IDE(s) these are available in. 
+### Required Software
+- **Git:** v2.30+
+- **Node.js:** v18.x or v20.x LTS (includes **npm** v9+)
+- **Expo Go (Mobile App):** Compatible with **Expo SDK 58** (Android & iOS)
+- **Visual Studio Code (Optional IDE):** Free version
 
+### Frontend Dependencies (`frontend/package.json`)
+Installed automatically when running `npm ci` inside `frontend/`:
+- `expo`: `~58.1.1`
+- `react`: `^19.3.0`
+- `react-dom`: `19.3.0`
+- `react-native`: `0.88.1`
+- `react-native-web`: `^0.21.4`
+- `react-native-maps`: `1.29.11`
+- `react-native-safe-area-context`: `~5.11.1`
+- `@react-navigation/native`: `^7.5.1`
+- `@expo/vector-icons`: `^15.0.2`
+- `expo-font`: `~58.0.10`
+- `expo-location`: `~58.0.24`
+- `expo-status-bar`: `~58.0.5`
+- `jest`: `~30.5.2`
+- `jest-expo`: `~58.0.16`
+- `@react-native/jest-preset`: `^0.88.0`
+- `@types/jest`: `^30.0.0`
+
+### Frontend Dev Dependencies
+- `typescript`: `~6.0.3`
+- `@types/react`: `~19.3.0`
+- `@expo/ngrok`: `^4.1.0`
+- `@testing-library/react-native`: `^14.1.0`
+
+*(Note: The Java Spring Boot backend is hosted remotely on Render, so Java, Maven, and PostgreSQL do not need to be installed locally to run PopMap.)*
+### Downloading Dependencies
+1. **Git**
+   - Download the installer for Windows, macOS, or Linux at [https://git-scm.com/downloads](https://git-scm.com/downloads).
+   - Verify installation in a terminal with `git --version`.
+
+2. **Node.js & npm**
+   - Download the **LTS** version at [https://nodejs.org/](https://nodejs.org/).
+   - `npm` is bundled automatically with Node.js. Verify both with `node -v` and `npm -v`.
+
+3. **Expo Go (Mobile Device)**
+   - **Android:** Download free from the [Google Play Store](https://play.google.com/store/apps/details?id=host.exp.exponent) or [https://expo.dev/go](https://expo.dev/go).
+   - **iOS:** Download free from the [Apple App Store](https://apps.apple.com/app/expo-go/id982107779).
+
+4. **Visual Studio Code & Free Extensions *(Optional)***
+   - Download the free version of VS Code at [https://code.visualstudio.com/](https://code.visualstudio.com/).
+   - Recommended free extensions (available in the VS Code Extensions Marketplace):
+     - **ES7+ React/Redux/React-Native snippets** (free)
+     - **Prettier - Code formatter** (free)
 ## Commands
 ## How to Run PopMap
 
@@ -484,26 +531,3 @@ Expo Go, create an account or log in, and grant
 location permissions when prompted.
 
 PopMap is now ready to use.
-
-```sh
-Example terminal command syntax
-```
-
-It is very common in these sections to see code in peculiar boxes to help them stand out. Check the markdown section of the Project Specifications to see how to add more / customize these.
-
-```python
-def code_highlight_example(m: int, m: float, s: str) -> str:
-	return s + str(n*m)
-```
-
-```java
-public static void main(String[] args){
-	System.out.println("Hello, World!");
-}
-```
-
-```c#
-static void Main(){
-	Console.WriteLine("Hello, World!");
-}
-```
