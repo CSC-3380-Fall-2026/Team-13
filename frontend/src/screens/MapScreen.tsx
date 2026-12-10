@@ -383,6 +383,10 @@ export default function MapScreen() {
       <Text style={styles.sectionTitle}>
         About this event
       </Text>
+
+      <Text style={styles.eventDescription}>
+        {selectedEvent.description || 'No description available.'}
+      </Text>
     </ScrollView>
   </View>
 )}
