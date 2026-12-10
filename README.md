@@ -223,6 +223,29 @@ while the server becomes active.
 
 ### Step 7: Start the Application
 
+#### Expo Account Authentication
+
+Before launching PopMap, users may need to sign in to an Expo
+account to establish a secure tunnel connection.
+
+If you do not already have an Expo account, create a free
+account at https://expo.dev/signup.
+
+Ensure that your terminal is inside the frontend directory,
+then enter the following command:
+
+```bash
+npx expo login
+```
+
+Follow the authentication prompts displayed in the terminal
+or web browser and sign in using your Expo account credentials.
+
+Once authentication is complete, return to the terminal
+and proceed with launching PopMap.
+
+If you are already signed into Expo, you may skip this step.
+
 While remaining inside the frontend directory, enter:
 
 ```bash
